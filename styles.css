@@ -42,10 +42,12 @@ body {
 
 .header-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   min-height: 60px;
+  padding: 8px 0;
 }
 
 .brand {
@@ -73,8 +75,9 @@ body {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-solid,
@@ -780,6 +783,225 @@ body {
   margin-top: 16px;
   font-size: 12px;
   color: var(--ink-2);
+}
+
+/* Visual Prompt Wizard Modal */
+.wizard-dialog {
+  width: 100%;
+  max-width: 840px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.wizard-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.wizard-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 22px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+.wizard-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wiz-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wiz-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.wiz-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wiz-mode-btn {
+  appearance: none;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 9px 11px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+
+.wiz-mode-btn:hover {
+  border-color: var(--ink);
+}
+
+.wiz-mode-btn.active {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.wiz-mode-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.wiz-mode-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+.wiz-anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.wiz-anchor-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+
+.wiz-anchor-btn:hover {
+  background: var(--bg);
+}
+
+.wiz-anchor-btn.active {
+  border-color: var(--ink);
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.wiz-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  position: relative;
+  overflow: hidden;
+}
+
+.wiz-swatch-accent {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+}
+
+.wiz-row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.wiz-select,
+.wiz-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 8px 11px;
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.wiz-select:focus,
+.wiz-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.wiz-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wiz-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.wizard-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+  padding: 14px;
+  border-radius: 6px;
+}
+
+.wizard-code {
+  margin: 0;
+  min-height: 220px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.wizard-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 780px) {
+  .wizard-body {
+    grid-template-columns: 1fr;
+  }
+  .wiz-mode-grid,
+  .wiz-anchor-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .toast {

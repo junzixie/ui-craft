@@ -21,8 +21,9 @@
       <div class="header-actions">
         <a class="btn-ghost" href="benchmark.html">前后实证对比</a>
         <a class="btn-ghost" href="motioncraft/index.html" id="btn-motioncraft">44 款动效台</a>
-        <button class="btn-ghost" type="button" id="btn-guide">如何粘贴新网站</button>
-        <button class="btn-solid" type="button" id="btn-copy-skill">复制调用口令</button>
+        <a class="btn-ghost" href="https://junzixie.github.io/agares-motion-skill/" target="_blank" rel="noopener">视频动效 Studio ↗</a>
+        <button class="btn-ghost" type="button" id="btn-guide">如何收录新站</button>
+        <button class="btn-solid" type="button" id="btn-wizard">可视化口令生成器</button>
       </div>
     </div>
   </header>
@@ -210,6 +211,74 @@
       <div class="guide-foot">
         <span>脚本会自动用无头浏览器实拍 <code>cover.png</code>、验证 12 项体检清零，并更新 <code>manifest.json</code>。</span>
         <button class="btn-solid" type="button" id="btn-copy-guide">复制收录命令</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Prompt Wizard Modal -->
+  <div class="modal-backdrop guide-backdrop" id="wizard-modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title" hidden>
+    <div class="wizard-dialog">
+      <div class="guide-head">
+        <div>
+          <h2 id="wizard-title">ui-craft v2.0 可视化口令生成器</h2>
+          <p class="wizard-sub">选好任务模式、视觉世界观与首屏骨架，一键生成零废话的满分执行口令，直接粘贴给 AI 编程工具。</p>
+        </div>
+        <button class="btn-ghost" type="button" id="btn-close-wizard">关闭</button>
+      </div>
+
+      <div class="wizard-body">
+        <div class="wizard-controls">
+          <div class="wiz-group">
+            <div class="wiz-label">1. 任务模式</div>
+            <div class="wiz-mode-grid" id="wiz-modes"></div>
+          </div>
+
+          <div class="wiz-group">
+            <div class="wiz-label">2. 视觉世界观锚点（8 套物理材质）</div>
+            <div class="wiz-anchor-grid" id="wiz-anchors"></div>
+          </div>
+
+          <div class="wiz-row-2">
+            <div class="wiz-group">
+              <label class="wiz-label" for="wiz-skeleton">3. 首屏骨架</label>
+              <select class="wiz-select" id="wiz-skeleton">
+                <option value="auto">由产品事实自动推导（推荐）</option>
+                <option value="满版图像压字">1. 满版图像压字</option>
+                <option value="居中单一物件">2. 居中单一物件</option>
+                <option value="画面即界面">3. 画面即界面</option>
+                <option value="满版文字">4. 满版文字</option>
+                <option value="通栏上下堆叠">5. 通栏上下堆叠</option>
+                <option value="网格拼贴">6. 网格拼贴</option>
+                <option value="纵排或斜向">7. 纵排或斜向</option>
+                <option value="左右分栏（受限）">8. 左右分栏（受限）</option>
+              </select>
+            </div>
+            <div class="wiz-group">
+              <label class="wiz-label" for="wiz-product">4. 一句话描述你的产品 / 页面</label>
+              <input class="wiz-input" id="wiz-product" type="text" placeholder="例如：独立播客剪辑桌面软件，主打一键去口水词与多轨降噪">
+            </div>
+          </div>
+
+          <div class="wiz-checks">
+            <label class="wiz-check">
+              <input type="checkbox" id="wiz-lint" checked>
+              <span>强制过 12 项 ui-lint.mjs 真浏览器体检 + 盲审验收</span>
+            </label>
+            <label class="wiz-check">
+              <input type="checkbox" id="wiz-safe" checked>
+              <span>严禁改动现有业务逻辑与后端接口</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="wizard-preview">
+          <div class="wiz-label">实时生成的 ui-craft 执行口令</div>
+          <pre class="wizard-code" id="wizard-output"></pre>
+          <div class="wizard-foot">
+            <button class="btn-ghost" type="button" id="btn-reset-wizard">重置默认</button>
+            <button class="btn-solid" type="button" id="btn-copy-wizard">一键复制口令</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
