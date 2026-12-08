@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ui-craft · 前端优化 Skill 与实机作品画廊</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" id="top">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="3" stroke="currentColor" stroke-width="1.8"/>
+          <line x1="9" y1="2" x2="9" y2="22" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="12.5" y="6" width="6" height="5" fill="#1d4ed8"/>
+        </svg>
+        <span class="brand-name">ui-craft</span>
+        <span class="brand-sub">前端优化 Skill 与实机画廊</span>
+      </a>
+      <div class="header-actions">
+        <a class="btn-ghost" href="benchmark.html">前后实证对比</a>
+        <a class="btn-ghost" href="motioncraft/index.html" id="btn-motioncraft">44 款动效台</a>
+        <button class="btn-ghost" type="button" id="btn-guide">如何粘贴新网站</button>
+        <button class="btn-solid" type="button" id="btn-copy-skill">复制调用口令</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filter-bar" aria-label="筛选实机作品">
+      <div class="arch-tabs" id="arch-tabs" role="tablist" aria-label="按审美坐标筛选"></div>
+      <div class="cat-wrap">
+        <select class="cat-select" id="cat-select" aria-label="按页面类型筛选">
+          <option value="all">全部类型</option>
+          <option value="官网">官网</option>
+          <option value="工作台">工作台</option>
+          <option value="模块">模块</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="featured-row" aria-label="核心能力实机演示">
+      <!-- Card 1: Dual Mode Router -->
+      <article class="feat-card">
+        <div class="feat-kicker">
+          <span>ui-craft v2.0</span>
+          <span>存量翻新 × 艺术落地页</span>
+        </div>
+        <h2>让界面告别 AI 味。</h2>
+        <p class="feat-desc">融合「存量 L1/L2/L3 源头翻新」「8 套艺术落地页世界观」与「20 款交互动效」，内置 12 项实机体检与盲审。</p>
+        <div class="cmd-block">
+          <div class="cmd-label">存量去 AI 味翻新（推荐 L2）</div>
+          <div class="cmd-row">
+            <code>用 ui-craft 按 L2 翻新这个页面，先留基线截图再改 Token，不动业务逻辑</code>
+            <button class="btn-mini" type="button" data-copy="用 ui-craft 按 L2 翻新这个页面，先留基线截图再从 Token 源头改，别动业务逻辑。">复制</button>
+          </div>
+        </div>
+        <div class="cmd-block">
+          <div class="cmd-label">0→1 多方向探索对比</div>
+          <div class="cmd-row">
+            <code>用 ui-craft 出 3 套骨架与调性不同的首屏方向，生成对比页让我选</code>
+            <button class="btn-mini" type="button" data-copy="用 ui-craft 为这个产品出 3 套骨架和调性完全不同的首屏方向，生成同屏对比页让我选。">复制</button>
+          </div>
+        </div>
+        <button class="feat-cta" type="button" id="btn-open-reno">打开 L2 前后对比实录 →</button>
+      </article>
+
+      <!-- Card 2: 3-Direction Divergence -->
+      <article class="feat-card">
+        <div class="feat-kicker">
+          <span>防换皮机制</span>
+          <span>8 种首屏骨架</span>
+        </div>
+        <h2>先比灰度骨架，再定视觉细节</h2>
+        <p class="feat-desc">硬性约束任意两套方案在骨架、主视觉与控件语法上最多一项相同，彻底拒绝同构换色凑数。</p>
+        <div class="wire-stage" aria-hidden="true">
+          <svg viewBox="0 0 320 138" width="100%" height="138" xmlns="http://www.w3.org/2000/svg">
+            <!-- Skeleton 1: Centered object -->
+            <rect x="6" y="8" width="94" height="122" rx="4" fill="#ffffff"/>
+            <rect x="26" y="24" width="54" height="8" rx="2" fill="#111827"/>
+            <rect x="20" y="42" width="66" height="54" rx="3" fill="#e5e7eb"/>
+            <rect x="34" y="106" width="38" height="10" rx="2" fill="#1d4ed8"/>
+            <!-- Skeleton 2: Split interface -->
+            <rect x="113" y="8" width="94" height="122" rx="4" fill="#111827"/>
+            <rect x="122" y="18" width="76" height="10" rx="2" fill="#374151"/>
+            <rect x="122" y="34" width="22" height="86" rx="2" fill="#1f2937"/>
+            <rect x="148" y="34" width="50" height="86" rx="2" fill="#27272a"/>
+            <!-- Skeleton 3: Vertical index -->
+            <rect x="220" y="8" width="94" height="122" rx="4" fill="#faf8f3"/>
+            <rect x="228" y="20" width="10" height="72" rx="1" fill="#9a3412"/>
+            <rect x="246" y="22" width="58" height="14" rx="2" fill="#1c1a17"/>
+            <rect x="246" y="44" width="58" height="68" rx="2" fill="#e7e0d3"/>
+          </svg>
+        </div>
+        <a class="feat-cta link-cta" href="#gallery-grid">浏览 8 套不同骨架实机作品 ↓</a>
+      </article>
+
+      <!-- Card 3: Native CSS Motion & 12-Rule Lint -->
+      <article class="feat-card">
+        <div class="feat-kicker">
+          <span>原生 CSS 动效</span>
+          <span>12 项体检清零</span>
+        </div>
+        <h2>原生手感，不加一克重框架</h2>
+        <p class="feat-desc">指数减速曲线配合连续滑块与克制微反馈，每件入库作品均须通过无头浏览器 12 项体检。</p>
+        <div class="motion-demo">
+          <div class="seg-track" role="tablist" aria-label="动效曲线切换演示">
+            <div class="seg-thumb" id="seg-thumb"></div>
+            <button class="seg-opt active" type="button" data-idx="0" data-ms="140">咔嗒 140ms</button>
+            <button class="seg-opt" type="button" data-idx="1" data-ms="220">滑入 220ms</button>
+            <button class="seg-opt" type="button" data-idx="2" data-ms="320">流淌 320ms</button>
+          </div>
+          <div class="motion-readout">
+            <span>曲线：<code>cubic-bezier(0.22, 1, 0.36, 1)</code></span>
+            <span id="motion-ms">140ms</span>
+          </div>
+          <div class="lint-summary">
+            <span>横向溢出 · 对比度 · 中文行高 · 套娃框 · 胶囊堆砌</span>
+            <strong>全部 0 告警</strong>
+          </div>
+        </div>
+        <button class="feat-cta" type="button" id="btn-open-first">立即试玩第 1 件实机网站 →</button>
+      </article>
+    </section>
+
+    <section class="gallery-section">
+      <div class="gallery-head">
+        <h1>实机作品画廊</h1>
+        <span class="gallery-count" id="gallery-count">共 8 件 · 点击卡片进入全屏实机交互台</span>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+  </main>
+
+  <!-- Full-Screen Live Work Preview Modal -->
+  <div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="preview-shell" id="preview-shell">
+      <div class="stage-area">
+        <div class="stage-toolbar-left">
+          <button class="tool-btn" type="button" id="btn-close-preview">返回画廊 (Esc)</button>
+          <span class="tool-sep" id="modal-index">1 / 6</span>
+          <button class="tool-btn active" type="button" id="btn-vp-desktop">电脑 1440</button>
+          <button class="tool-btn" type="button" id="btn-vp-mobile">手机 390</button>
+          <button class="tool-btn" type="button" id="btn-gray-mode">灰度看骨架</button>
+        </div>
+        <div class="stage-toolbar-right">
+          <button class="tool-btn" type="button" id="btn-toggle-sidebar">收起信息</button>
+        </div>
+
+        <button class="nav-arrow prev" type="button" id="btn-prev-work" aria-label="上一件作品">‹</button>
+        <button class="nav-arrow next" type="button" id="btn-next-work" aria-label="下一件作品">›</button>
+
+        <div class="iframe-viewport" id="iframe-viewport">
+          <div class="iframe-frame" id="iframe-frame">
+            <iframe id="live-iframe" title="实机作品交互预览"></iframe>
+          </div>
+        </div>
+
+        <div class="zoom-bar">
+          <button class="zoom-btn" type="button" id="btn-zoom-out" aria-label="缩小">−</button>
+          <button class="zoom-btn" type="button" id="btn-zoom-fit">适配</button>
+          <button class="zoom-btn" type="button" id="btn-zoom-in" aria-label="放大">+</button>
+        </div>
+      </div>
+
+      <aside class="info-sidebar" id="info-sidebar">
+        <div class="sidebar-scroll">
+          <div class="info-kicker" id="modal-meta">官网 · 工业仪器高对比</div>
+          <h2 class="info-title" id="modal-title">作品标题</h2>
+          <div class="lint-line" id="modal-lint">ui-lint 实机体检：0 告警 · 打磨 1 轮</div>
+
+          <div class="info-block">
+            <div class="info-label">设计北极星与骨架</div>
+            <p class="info-text" id="modal-north-star"></p>
+            <div class="skeleton-tag" id="modal-skeleton"></div>
+          </div>
+
+          <div class="info-block">
+            <div class="prompt-head">
+              <span class="info-label">生成提示词</span>
+              <button class="btn-mini" type="button" id="btn-copy-prompt">复制</button>
+            </div>
+            <p class="prompt-box collapsed" id="modal-prompt"></p>
+            <button class="btn-link" type="button" id="btn-expand-prompt">展开全部</button>
+          </div>
+        </div>
+        <div class="sidebar-foot">
+          <a class="btn-solid full-btn" id="btn-open-standalone" href="#" target="_blank" rel="noopener">在新窗口打开实机页面 ↗</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- How to Paste / Ingest a New Work Modal -->
+  <div class="modal-backdrop guide-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+    <div class="guide-dialog">
+      <div class="guide-head">
+        <h2 id="guide-title">如何把新做好的网站粘贴到画廊上？</h2>
+        <button class="btn-ghost" type="button" id="btn-close-guide">关闭</button>
+      </div>
+      <p class="guide-lead">画廊与作品完全解耦。任何单页或多页静态网站，只要两步即可自动截封面、过 12 项体检并挂进首页：</p>
+      <ol class="guide-steps">
+        <li>将你做好的网页放进 <code>works/&lt;项目名&gt;/index.html</code>（附带的 CSS/JS/图片放同一目录）。</li>
+        <li>在画廊根目录运行内置收录脚本：</li>
+      </ol>
+      <div class="guide-code">
+        <pre id="guide-cmd">node scripts/add-work.mjs works/my-site --title "我的新站点" --category "官网" --archetype "瑞士编辑精度" --skeleton "通栏堆叠" --north-star "设计一句话" --prompt "生成提示词"</pre>
+      </div>
+      <div class="guide-foot">
+        <span>脚本会自动用无头浏览器实拍 <code>cover.png</code>、验证 12 项体检清零，并更新 <code>manifest.json</code>。</span>
+        <button class="btn-solid" type="button" id="btn-copy-guide">复制收录命令</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="works/manifest.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

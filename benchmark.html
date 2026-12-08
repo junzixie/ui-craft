@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ui-craft 实证对比榜 · 无 Skill vs ui-craft 真实机器体检</title>
+<style>
+  :root{--bg:#f8f9fa;--surface:#ffffff;--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--accent:#1d4ed8;--danger:#b91c1c;--ok:#15803d;--font:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;--ease:cubic-bezier(0.22,1,0.36,1)}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  .header{position:sticky;top:0;z-index:20;background:rgba(248,249,250,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .header-in{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
+  .brand-sub{color:var(--muted);font-size:13px;font-weight:400}
+  .nav-links{display:flex;align-items:center;gap:18px;font-size:14px;color:var(--muted)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.active{color:var(--accent);font-weight:500}
+
+  .hero{padding:44px 0 32px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;color:var(--accent);margin:0 0 10px}
+  h1{margin:0 0 12px;font-size:clamp(28px,3.6vw,40px);font-weight:500;line-height:1.25}
+  .lead{margin:0 0 24px;max-width:720px;color:var(--muted)}
+  .summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-top:20px;border-top:1px solid var(--line)}
+  .s-k{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .s-v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:28px;font-weight:400;line-height:1.2}
+  .s-v.ok{color:var(--ok)}
+
+  .case-list{padding:36px 0 72px;display:flex;flex-direction:column;gap:56px}
+  .case-block{padding-bottom:44px;border-bottom:1px solid var(--line)}
+  .case-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+  .case-head h2{margin:0 0 6px;font-size:22px;font-weight:500;line-height:1.35}
+  .case-head p{margin:0;color:var(--muted);font-size:14px}
+  .score-box{display:flex;align-items:center;gap:16px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
+  .score-bad{color:var(--danger)}
+  .score-ok{color:var(--ok)}
+
+  /* Interactive Before/After Image Split Stage */
+  .compare-stage{position:relative;width:100%;aspect-ratio:16/10;background:#111827;border-radius:8px;overflow:hidden;user-select:none;touch-action:none;cursor:ew-resize}
+  .compare-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block;pointer-events:none}
+  .compare-before-wrap{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0)}
+  .split-line{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:2px;background:#ffffff;box-shadow:0 0 0 1px rgba(17,24,39,0.45);transform:translateX(-1px);pointer-events:none}
+  .split-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#111827;color:#ffffff;border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px}
+  .stage-label{position:absolute;top:14px;padding:4px 10px;border-radius:4px;background:rgba(17,24,39,0.84);color:#ffffff;font-size:12px;pointer-events:none}
+  .stage-label.left{left:14px}
+  .stage-label.right{right:14px}
+
+  .case-foot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .resolved-line{font-family:var(--mono);font-size:12px;color:var(--ok)}
+  .foot-links{display:flex;align-items:center;gap:16px}
+  .foot-links a{color:var(--accent);border-bottom:1px solid rgba(29,78,216,0.35);padding-bottom:1px}
+
+  @media (max-width: 760px){
+    .summary-strip{grid-template-columns:1fr;gap:14px}
+    .brand-sub{display:none}
+  }
+</style>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap header-in">
+      <a class="brand" href="index.html">
+        <span>ui-craft v2.0</span>
+        <span class="brand-sub">实证对比榜</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="index.html">8 套实机画廊</a>
+        <a href="benchmark.html" class="active">无 Skill vs ui-craft 实证</a>
+        <a href="motioncraft/index.html" id="nav-motioncraft">44 款动效台</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">REAL BROWSER BENCHMARK · ui-lint.mjs --diff 实测取证</p>
+      <h1>不看吹牛文案，直接拖动对比改造前后的真实页面。</h1>
+      <p class="lead">以下 3 组高频场景均由同一份零依赖 <code>ui-lint.mjs</code> 在真实无头 Chromium（<code>1440×900</code>）下实跑体检并生成对比成绩单。左右拖动滑块即可逐像素检视，也可点击底部链接打开原始 HTML 页面自行验证。</p>
+      <div class="summary-strip" id="summary-strip"></div>
+    </section>
+
+    <section class="case-list" id="case-list"></section>
+  </main>
+
+  <script src="benchmarks/results.js"></script>
+  <script>
+    (() => {
+      const items = Array.isArray(window.UI_CRAFT_BENCHMARKS) ? window.UI_CRAFT_BENCHMARKS : [];
+      const totalBefore = items.reduce((s, x) => s + (x.beforeIssues || 0), 0);
+      const totalAfter = items.reduce((s, x) => s + (x.afterIssues || 0), 0);
+      const totalErr = items.reduce((s, x) => s + (x.runtimeErrors || 0), 0);
+
+      document.getElementById('summary-strip').innerHTML = `
+        <div><div class="s-k">3 组无 Skill 基线页总告警</div><div class="s-v">${totalBefore} 项</div></div>
+        <div><div class="s-k">经 ui-craft 改造后剩余告警</div><div class="s-v ok">${totalAfter} 项（清零 ${totalBefore - totalAfter} 项）</div></div>
+        <div><div class="s-k">改造后真实浏览器运行时报错</div><div class="s-v ok">${totalErr} 个</div></div>
+      `;
+
+      const listEl = document.getElementById('case-list');
+      listEl.innerHTML = items.map((c, idx) => `
+        <article class="case-block">
+          <div class="case-head">
+            <div>
+              <h2>0${idx + 1} · ${c.title}</h2>
+              <p>${c.desc}</p>
+            </div>
+            <div class="score-box">
+              <span class="score-bad">无 Skill：${c.beforeIssues} 项告警</span>
+              <span>→</span>
+              <span class="score-ok">ui-craft：${c.afterIssues} 项告警</span>
+            </div>
+          </div>
+
+          <div class="compare-stage" data-pos="50" tabindex="0" role="slider" aria-label="${c.title} 前后对比滑块" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">
+            <img class="compare-img" src="${c.afterImg}" alt="${c.title} ui-craft 改造后实拍">
+            <div class="compare-before-wrap">
+              <img class="compare-img" src="${c.beforeImg}" alt="${c.title} 无 Skill 基线实拍">
+            </div>
+            <span class="stage-label left">无 Skill 默认版（${c.beforeIssues} 告警）</span>
+            <span class="stage-label right">ui-craft 改造版（${c.afterIssues} 告警）</span>
+            <div class="split-line"><div class="split-knob" aria-hidden="true">↔</div></div>
+          </div>
+
+          <div class="case-foot">
+            <div class="resolved-line">实测清零规则：${(c.beforeRules || []).join(' · ') || '0'}</div>
+            <div class="foot-links">
+              <a href="${c.beforeEntry}" target="_blank" rel="noopener">打开改造前原页 ↗</a>
+              <a href="${c.afterEntry}" target="_blank" rel="noopener">打开改造后原页 ↗</a>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      document.querySelectorAll('.compare-stage').forEach((stage) => {
+        let dragging = false;
+        const setPos = (pct) => {
+          const clamped = Math.max(5, Math.min(95, pct));
+          stage.style.setProperty('--pos', clamped + '%');
+          stage.dataset.pos = String(Math.round(clamped));
+          stage.setAttribute('aria-valuenow', String(Math.round(clamped)));
+        };
+        const fromClientX = (cx) => {
+          const r = stage.getBoundingClientRect();
+          setPos(((cx - r.left) / r.width) * 100);
+        };
+        stage.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          stage.setPointerCapture(e.pointerId);
+          fromClientX(e.clientX);
+        });
+        stage.addEventListener('pointermove', (e) => { if (dragging) fromClientX(e.clientX); });
+        stage.addEventListener('pointerup', () => { dragging = false; });
+        stage.addEventListener('keydown', (e) => {
+          const cur = Number(stage.dataset.pos || 50);
+          if (e.key === 'ArrowLeft') setPos(cur - 5);
+          if (e.key === 'ArrowRight') setPos(cur + 5);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

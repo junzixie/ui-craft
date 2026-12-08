@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CloudPulse 节点延迟监控台（ui-craft L2 翻新版）</title>
+<style>
+  :root{--bg:#f8fafc;--surface:#fff;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--accent:#1d4ed8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+  .bar{height:52px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .title{font-weight:500;font-size:15px}
+  .range{font-size:13px;color:var(--muted)}
+  .btn{height:34px;padding:0 14px;border:0;border-radius:4px;background:var(--accent);color:#fff;font-size:13px;cursor:pointer}
+  .wrap{max-width:1160px;margin:0 auto;padding:24px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+  .k-label{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .k-val{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:28px;font-weight:400;line-height:1.2}
+  .k-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  table{width:100%;border-collapse:collapse;margin-top:20px;background:var(--surface)}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);font-weight:400}
+  th{font-size:12px;color:var(--muted);font-weight:500}
+  .num{text-align:right;font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .warn{color:#b45309}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="title">CloudPulse · 边缘网关监控</div>
+    <div class="range">最近 24 小时 · 华东与亚太共 18 个节点</div>
+    <button class="btn" type="button">导出异常明细 CSV</button>
+  </header>
+  <main class="wrap">
+    <section class="kpis">
+      <div><div class="k-label">24h 请求总数</div><div class="k-val">1,482,930</div><div class="k-sub">较昨日 +3.42%</div></div>
+      <div><div class="k-label">P99 端到端延迟</div><div class="k-val">41.8 ms</div><div class="k-sub">阈值上限 80.0 ms</div></div>
+      <div><div class="k-label">异常告警节点</div><div class="k-val warn">1 / 18</div><div class="k-sub">ap-northeast-2 抖动</div></div>
+      <div><div class="k-label">实际接口可用率</div><div class="k-val">99.962%</div><div class="k-sub">统计截止 16:40</div></div>
+    </section>
+    <table>
+      <thead><tr><th>边缘节点</th><th>区域</th><th class="num">P50 延迟</th><th class="num">P99 延迟</th><th class="num">错误率</th><th>最近巡检</th></tr></thead>
+      <tbody>
+        <tr><td>cn-shanghai-03</td><td>上海三区</td><td class="num">11.4 ms</td><td class="num">28.6 ms</td><td class="num">0.008%</td><td>16:39:12</td></tr>
+        <tr><td>ap-northeast-2</td><td>首尔节点</td><td class="num">29.7 ms</td><td class="num warn">74.2 ms</td><td class="num warn">0.142%</td><td>16:39:05</td></tr>
+        <tr><td>ap-southeast-1</td><td>新加坡一区</td><td class="num">18.2 ms</td><td class="num">39.5 ms</td><td class="num">0.011%</td><td>16:38:58</td></tr>
+        <tr><td>cn-shenzhen-02</td><td>深圳二区</td><td class="num">12.9 ms</td><td class="num">31.0 ms</td><td class="num">0.005%</td><td>16:38:44</td></tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

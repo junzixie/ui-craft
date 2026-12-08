@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOLARIS 35 · 赤陶暗房机械旁轴胶片机</title>
+<style>
+  :root {
+    --bg: #0e0c0b;
+    --surface: #171311;
+    --surface-2: #211b18;
+    --ink: #f4ede6;
+    --ink-muted: #b8aba0;
+    --line: rgba(244, 237, 230, 0.14);
+    --accent: #e56238;
+    --accent-btn: #c8461f;
+    --accent-soft: rgba(229, 98, 56, 0.16);
+    --font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    --serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Minimal single-row topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(14, 12, 11, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    font-size: 14px;
+  }
+  .brand-mark {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    display: inline-block;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .nav a:hover { color: var(--ink); }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent-btn);
+    color: #ffffff;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 140ms var(--ease), background 180ms var(--ease);
+  }
+  .btn-primary:hover { background: #dc5026; }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-text {
+    background: none;
+    border: 0;
+    padding: 8px 4px;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 400;
+    border-bottom: 1px solid rgba(244, 237, 230, 0.4);
+    cursor: pointer;
+    transition: border-color 180ms var(--ease);
+  }
+  .btn-text:hover { border-color: var(--accent); }
+
+  /* Act 1: Darkroom Optical Hero */
+  .hero {
+    position: relative;
+    padding: 64px 0 80px;
+    background:
+      radial-gradient(640px 380px at 50% 48%, rgba(229, 98, 56, 0.14), transparent 72%),
+      linear-gradient(180deg, #0e0c0b 0%, #14100e 100%);
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-head {
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin: 0 0 16px;
+  }
+  h1 {
+    margin: 0 0 18px;
+    font-family: var(--serif);
+    font-size: clamp(36px, 5vw, 58px);
+    font-weight: 400;
+    line-height: 1.24;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .hero-lead {
+    margin: 0 auto 28px;
+    max-width: 540px;
+    color: var(--ink-muted);
+    font-size: 15px;
+    line-height: 1.72;
+  }
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 44px;
+  }
+
+  /* Interactive Optical Aperture Stage */
+  .optical-stage {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 28px 28px 24px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 36px;
+    align-items: center;
+  }
+  .lens-well {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .lens-svg { width: 236px; height: 236px; display: block; }
+  .iris-ring {
+    transition: r 280ms var(--ease);
+  }
+  .dial-panel { display: flex; flex-direction: column; gap: 20px; }
+  .dial-label {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+  }
+  .seg-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 4px;
+  }
+  .seg-thumb {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc(25% - 2px);
+    height: calc(100% - 8px);
+    background: var(--surface-2);
+    border: 1px solid rgba(229, 98, 56, 0.55);
+    border-radius: 3px;
+    transition: transform 220ms var(--ease);
+    pointer-events: none;
+  }
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: color 180ms var(--ease);
+  }
+  .seg-btn.active { color: var(--ink); }
+
+  .meter-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .meter-k {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .meter-v {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .meter-note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+    line-height: 1.65;
+  }
+
+  /* Act 2: Manifesto with Scroll-Linked Highlight */
+  .manifesto {
+    padding: 88px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    margin-bottom: 18px;
+  }
+  .scrub-text {
+    max-width: 820px;
+    font-family: var(--serif);
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 400;
+    line-height: 1.58;
+    margin: 0;
+  }
+  .scrub-seg {
+    color: var(--ink);
+    opacity: 0.62;
+    transition: opacity 240ms var(--ease);
+  }
+  .scrub-seg.lit { opacity: 1; }
+
+  /* Act 3: Specs & Darkroom Proof */
+  .specs {
+    padding: 80px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .specs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 56px;
+    align-items: start;
+  }
+  .specs h2 {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1.32;
+  }
+  .specs-desc {
+    margin: 0 0 24px;
+    color: var(--ink-muted);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .spec-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .spec-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .spec-k { color: var(--ink-muted); font-size: 14px; }
+  .spec-v {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    color: var(--ink);
+    text-align: right;
+  }
+
+  /* Act 4: Clean Footer CTA */
+  .cta-foot {
+    padding: 72px 0 64px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .cta-foot h2 {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+  .cta-foot p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+  .status-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    opacity: 0;
+    pointer-events: none;
+    background: #f4ede6;
+    color: #0e0c0b;
+    padding: 10px 18px;
+    border-radius: 4px;
+    font-size: 14px;
+    transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+  }
+  .status-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 820px) {
+    .nav { display: none; }
+    .hero { padding: 44px 0 56px; }
+    .stage-grid { grid-template-columns: 1fr; gap: 24px; }
+    .meter-row { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .meter-v { font-size: 19px; }
+    .specs-grid { grid-template-columns: 1fr; gap: 32px; }
+    .manifesto, .specs { padding: 56px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary:active { transform: none; }
+    .iris-ring, .seg-thumb, .scrub-seg { transition: none; }
+    .scrub-seg { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span>SOLARIS 35</span></a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#optical">光学取景</a>
+        <a href="#manifesto">暗房理念</a>
+        <a href="#specs">机械规格</a>
+      </nav>
+      <button class="btn-primary" type="button" id="btn-reserve">预约首批试拍</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="optical">
+      <div class="wrap">
+        <div class="hero-head">
+          <p class="eyebrow">01 · 全机械黄斑旁轴 · 35mm 固定定焦</p>
+          <h1>把每一次快门，交还给光学与机械阻尼。</h1>
+          <p class="hero-lead">没有屏幕菜单，没有算法锐化。黄铜切削机身配合六片四组全金属镜组，在暗房赤陶安全灯光下，只保留光圈、快门与焦距三项物理决定。</p>
+          <div class="hero-actions">
+            <button class="btn-primary" type="button" id="btn-order">锁定第 04 批编号机身</button>
+            <a class="btn-text" href="#specs">查看光学与机械规格</a>
+          </div>
+        </div>
+
+        <div class="optical-stage" aria-label="光圈与快门机械联动实测台">
+          <div class="stage-grid">
+            <div class="lens-well">
+              <svg class="lens-svg" viewBox="0 0 240 240" aria-hidden="true">
+                <circle cx="120" cy="120" r="110" fill="#120f0d" stroke="rgba(244,237,230,0.22)" stroke-width="1.2"/>
+                <circle cx="120" cy="120" r="94" fill="none" stroke="rgba(244,237,230,0.12)" stroke-width="1" stroke-dasharray="3 5"/>
+                <circle cx="120" cy="120" r="76" fill="#0b0908" stroke="rgba(229,98,56,0.45)" stroke-width="1"/>
+                <circle id="iris-outer" cx="120" cy="120" r="64" fill="#1b1512"/>
+                <circle id="iris-hole" class="iris-ring" cx="120" cy="120" r="52" fill="#090807" stroke="#e56238" stroke-width="1.5"/>
+                <circle id="lens-glint" cx="102" cy="100" r="11" fill="rgba(229,98,56,0.24)"/>
+                <line x1="120" y1="8" x2="120" y2="20" stroke="#e56238" stroke-width="2"/>
+                <text x="120" y="228" text-anchor="middle" fill="#b8aba0" font-size="11" font-family="monospace">35MM F/1.4 · 9 BLADES</text>
+              </svg>
+            </div>
+            <div class="dial-panel">
+              <div>
+                <div class="dial-label">拨动机械光圈环，实时观测通光孔径与推荐快门</div>
+                <div class="seg-row" role="tablist" aria-label="光圈档位">
+                  <div class="seg-thumb" id="seg-thumb"></div>
+                  <button class="seg-btn active" type="button" data-idx="0" data-r="52" data-shutter="1/1000s" data-dof="0.42m" data-note="全开光圈：保留边缘柔和暗角与空气感焦外，适合黄昏街头近距离抓拍。">f/1.4</button>
+                  <button class="seg-btn" type="button" data-idx="1" data-r="38" data-shutter="1/250s" data-dof="0.88m" data-note="均衡甜点：中心至边角反差迅速拉升，人像与环境叙事兼顾立体感。">f/2.8</button>
+                  <button class="seg-btn" type="button" data-idx="2" data-r="24" data-shutter="1/60s" data-dof="1.95m" data-note="纪实估焦：配合 2.5 米超焦距刻度，抬手即拍无需反复确认黄斑重合。">f/5.6</button>
+                  <button class="seg-btn" type="button" data-idx="3" data-r="14" data-shutter="1/15s" data-dof="4.80m" data-note="暗房风光：九片圆形光圈收出利落星芒，建议搭配机械快门线三脚架拍摄。">f/11</button>
+                </div>
+              </div>
+              <div class="meter-row">
+                <div>
+                  <div class="meter-k">联动安全快门</div>
+                  <div class="meter-v" id="val-shutter">1/1000s</div>
+                </div>
+                <div>
+                  <div class="meter-k">2m 景深范围</div>
+                  <div class="meter-v" id="val-dof">0.42m</div>
+                </div>
+                <div>
+                  <div class="meter-k">实测机身净重</div>
+                  <div class="meter-v">468g</div>
+                </div>
+              </div>
+              <p class="meter-note" id="val-note">全开光圈：保留边缘柔和暗角与空气感焦外，适合黄昏街头近距离抓拍。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="manifesto" id="manifesto">
+      <div class="wrap">
+        <div class="section-tag">02 · 为什么拒绝无休止的算法修饰</div>
+        <p class="scrub-text" id="scrub-box">
+          <span class="scrub-seg lit">每一卷 36 张胶片，都在逼你先看清光线再按下快门。</span><span class="scrub-seg">我们拆掉了机背液晶屏、无线传输模块和自动场景识别，</span><span class="scrub-seg">只把预算全部花在 0.72 倍明亮旁轴取景器与纯铜过片齿轮上。</span><span class="scrub-seg">十年后电池会停产，但机械快门依然清脆如初。</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="specs" id="specs">
+      <div class="wrap specs-grid">
+        <div>
+          <div class="section-tag">03 · 实测机械与光学参数</div>
+          <h2>公开每一颗螺丝与镜片的真实公差</h2>
+          <p class="specs-desc">每台机身出厂前经过 1,200 次连续快门速度激光校准，随箱附带独立手写检定单与暗房试拍样片底片条。</p>
+        </div>
+        <ul class="spec-list">
+          <li class="spec-item"><span class="spec-k">镜头结构</span><span class="spec-v">35mm f/1.4 · 6 片 4 组双高斯改良</span></li>
+          <li class="spec-item"><span class="spec-k">快门机构</span><span class="spec-v">全机械纵走钛合金帘幕 · B, 1s–1/2000s</span></li>
+          <li class="spec-item"><span class="spec-k">取景器倍率</span><span class="spec-v">0.72× 亮框黄斑联动（防眩光镀膜）</span></li>
+          <li class="spec-item"><span class="spec-k">顶盖与底板</span><span class="spec-v">C3604 整块黄铜 CNC 切削 + 哑光黑烤漆</span></li>
+          <li class="spec-item"><span class="spec-k">最近对焦距离</span><span class="spec-v">0.65m（配实心黄铜月牙对焦拨杆）</span></li>
+          <li class="spec-item"><span class="spec-k">首批交付周期</span><span class="spec-v">限量 180 台 · 2027 年 3 月按编号发运</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap cta-foot">
+    <div>
+      <h2>预约上海 / 东京暗房线下实机试拍</h2>
+      <p>提供 1 卷柯达 Tri-X 400 黑白胶片与现场冲洗体验，不推销预售。</p>
+    </div>
+    <button class="btn-primary" type="button" id="btn-foot-book">登记试拍时段</button>
+  </footer>
+
+  <div class="status-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const thumb = document.getElementById('seg-thumb');
+      const irisHole = document.getElementById('iris-hole');
+      const shutterEl = document.getElementById('val-shutter');
+      const dofEl = document.getElementById('val-dof');
+      const noteEl = document.getElementById('val-note');
+      const btns = document.querySelectorAll('.seg-btn');
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          btns.forEach((b) => b.classList.toggle('active', b === btn));
+          thumb.style.transform = `translateX(${idx * 100}%)`;
+          irisHole.setAttribute('r', btn.dataset.r);
+          shutterEl.textContent = btn.dataset.shutter;
+          dofEl.textContent = btn.dataset.dof;
+          noteEl.textContent = btn.dataset.note;
+        });
+      });
+
+      const segs = Array.from(document.querySelectorAll('.scrub-seg'));
+      const box = document.getElementById('scrub-box');
+      function updateScrub() {
+        const rect = box.getBoundingClientRect();
+        const vh = window.innerHeight || 900;
+        const p = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / (vh * 0.65)));
+        const count = Math.max(1, Math.ceil(p * segs.length));
+        segs.forEach((el, i) => el.classList.toggle('lit', i < count));
+      }
+      window.addEventListener('scroll', updateScrub, { passive: true });
+      updateScrub();
+
+      const toast = document.getElementById('toast');
+      let timer = null;
+      function notify(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => toast.classList.remove('show'), 2400);
+      }
+      document.getElementById('btn-reserve').addEventListener('click', () => notify('已加入首批试拍队列，编号回执将发至预约邮箱'));
+      document.getElementById('btn-order').addEventListener('click', () => notify('第 04 批开放编号 121–180，已保留临时选号位'));
+      document.getElementById('btn-foot-book').addEventListener('click', () => notify('线下暗房周三至周日开放，已复制预约时段表'));
+    })();
+  </script>
+</body>
+</html>

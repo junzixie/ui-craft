@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>素构 · 独立建筑光影摄影展</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --plate: #ffffff;
+    --ink: #121212;
+    --ink-2: #525252;
+    --line: rgba(18, 18, 18, 0.1);
+    --accent: #2d4a3e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.68;
+    font-weight: 400;
+  }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 0 32px 64px; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font-size: 15px; font-weight: 500; letter-spacing: 0.04em; }
+  .exhibit-date { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .banner-type {
+    padding: 36px 0 28px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(32px, 4.4vw, 58px);
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+  .sub-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-top: 14px;
+    color: var(--ink-2);
+  }
+
+  .gallery-stage {
+    background: var(--plate);
+    padding: 36px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+    gap: 36px;
+    align-items: end;
+  }
+  .plate-svg { width: 100%; height: auto; display: block; }
+
+  .plate-info { display: flex; flex-direction: column; gap: 18px; }
+  .plate-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  .plate-title { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.3; }
+  .plate-note { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+  .exif {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .plate-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .p-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    padding: 8px 13px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 150ms, color 150ms, border-color 150ms;
+  }
+  .p-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+  @media (max-width: 900px) {
+    .gallery-stage { grid-template-columns: 1fr; padding: 20px; gap: 22px; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 18px 40px; }
+    .banner-type { padding: 24px 0 20px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">素构摄影展 · 杭州良渚</div>
+      <div class="exhibit-date">2026.03.14 — 2026.05.20 · 三号展厅</div>
+    </header>
+
+    <section class="banner-type">
+      <h1>混凝土不说话，午后的影子替它量出尺度。</h1>
+      <div class="sub-bar">
+        <span>摄影师顾言近三年清水混凝土与自然采光建构记录</span>
+        <span>全部展品使用定焦自然光直出，不做后期合成</span>
+      </div>
+    </section>
+
+    <section class="gallery-stage">
+      <div id="plate-canvas"></div>
+      <div class="plate-info">
+        <div class="plate-num" id="p-num">PLATE 01 / 04</div>
+        <h2 class="plate-title" id="p-title">悬挑光廊 · 午后二时</h2>
+        <p class="plate-note" id="p-note">十二米无柱挑檐将夏至太阳压成一道斜切光刃，地面水磨石与粗糙模板墙面在强对比下只剩明暗两级灰度。</p>
+        <div class="exif" id="p-exif">Leica M11 · Summilux 28mm · f/5.6 · 1/500s · ISO 64</div>
+        <div class="plate-nav" role="tablist" aria-label="切换展厅图版">
+          <button class="p-btn active" type="button" data-plate="0">01 悬挑光廊</button>
+          <button class="p-btn" type="button" data-plate="1">02 清水折梯</button>
+          <button class="p-btn" type="button" data-plate="2">03 静水庭院</button>
+          <button class="p-btn" type="button" data-plate="3">04 拱顶天窗</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const PLATES = [
+      {
+        num: 'PLATE 01 / 04',
+        title: '悬挑光廊 · 午后二时',
+        note: '十二米无柱挑檐将夏至太阳压成一道斜切光刃，地面水磨石与粗糙模板墙面在强对比下只剩明暗两级灰度。',
+        exif: 'Leica M11 · Summilux 28mm · f/5.6 · 1/500s · ISO 64',
+        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="悬挑光廊建筑光影图版">
+          <rect width="720" height="440" fill="#e5e5e0"/>
+          <polygon points="0,0 720,0 720,165 0,245" fill="#1c1c1a"/>
+          <polygon points="0,245 720,165 720,440 0,440" fill="#d4d4ce"/>
+          <polygon points="180,225 560,183 680,440 120,440" fill="#f7f7f2"/>
+          <rect x="440" y="135" width="22" height="190" fill="#2b2b28"/>
+        </svg>`
+      },
+      {
+        num: 'PLATE 02 / 04',
+        title: '清水折梯 · 晨光北窗',
+        note: '连续三段折跑楼梯取消了扶手立柱，只靠墙侧凹槽借北向漫射光维持微弱的踏步边界。',
+        exif: 'Hasselblad 907X · 38mm · f/8.0 · 1/125s · ISO 100',
+        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="清水折梯建筑光影图版">
+          <rect width="720" height="440" fill="#262725"/>
+          <polygon points="80,440 360,140 520,140 260,440" fill="#e4e4df"/>
+          <polygon points="360,140 620,60 620,240 520,140" fill="#b4b4ae"/>
+          <rect x="520" y="40" width="90" height="240" fill="#f9f9f5"/>
+        </svg>`
+      },
+      {
+        num: 'PLATE 03 / 04',
+        title: '静水庭院 · 阴天漫射',
+        note: '无风的浅池映出整片百叶格栅，天空作为唯一光源均匀覆盖庭院内壁。',
+        exif: 'Leica M11 · APO 50mm · f/4.0 · 1/250s · ISO 64',
+        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="静水庭院建筑光影图版">
+          <rect width="720" height="440" fill="#d8dbd7"/>
+          <rect x="0" y="0" width="220" height="280" fill="#232926"/>
+          <rect x="220" y="280" width="500" height="160" fill="#2d4a3e"/>
+          <rect x="280" y="60" width="380" height="220" fill="#f3f4f0"/>
+          <line x1="220" y1="280" x2="720" y2="280" stroke="#121212" stroke-width="2"/>
+        </svg>`
+      },
+      {
+        num: 'PLATE 04 / 04',
+        title: '拱顶天窗 · 正午光柱',
+        note: '直径一点六米的圆形天窗把正午阳光垂直投向粗砾地面，随时间每分钟移动两厘米。',
+        exif: 'Leica M11 · Elmarit 21mm · f/8.0 · 1/1000s · ISO 64',
+        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="拱顶天窗建筑光影图版">
+          <rect width="720" height="440" fill="#171717"/>
+          <ellipse cx="360" cy="64" rx="110" ry="26" fill="#fafaf7"/>
+          <polygon points="250,64 470,64 560,440 160,440" fill="rgba(250,250,247,0.16)"/>
+          <ellipse cx="360" cy="378" rx="140" ry="34" fill="#ecece6"/>
+        </svg>`
+      }
+    ];
+
+    function showPlate(idx) {
+      const p = PLATES[idx];
+      document.getElementById('plate-canvas').innerHTML = p.svg;
+      document.getElementById('p-num').textContent = p.num;
+      document.getElementById('p-title').textContent = p.title;
+      document.getElementById('p-note').textContent = p.note;
+      document.getElementById('p-exif').textContent = p.exif;
+      document.querySelectorAll('.p-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    }
+
+    document.querySelectorAll('.p-btn').forEach((b) => {
+      b.addEventListener('click', () => showPlate(Number(b.dataset.plate)));
+    });
+    showPlate(0);
+  </script>
+</body>
+</html>

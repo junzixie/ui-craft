@@ -1,0 +1,960 @@
+#!/usr/bin/env node
+/**
+ * ui-craft: zero-dependency headless Chromium/Edge screenshot & 12-rule anti-AI-slop linter.
+ * Requires Node.js 18+ (uses native WebSocket when available, or built-in RFC6455 fallback) and local Chrome/Edge.
+ */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import http from 'node:http';
+import net from 'node:net';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+
+const VIEWPORTS = {
+  desktop: { width: 1440, height: 900, mobile: false, dpr: 1 },
+  mobile: { width: 390, height: 844, mobile: true, dpr: 1 },
+};
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+};
+
+function printHelp() {
+  console.log(`Usage: node ui-lint.mjs <url-or-local-html> [options]
+Options:
+  --out <dir>        Output directory (default: .ui-craft/lint)
+  --sizes <list>     Comma-separated viewports: desktop,mobile (default: desktop,mobile)
+  --wait <ms>        Extra settle delay after load & fonts ready (default: 500)
+  --full             Also capture full-page screenshots (*-full.png)
+  --diff <report>    Compare against a baseline report.json and output improvement delta
+  --chrome <path>    Explicit Chrome/Edge executable path
+  --help             Show this help`);
+}
+
+function parseArgs(argv) {
+  const args = {
+    target: '',
+    out: path.resolve('.ui-craft/lint'),
+    sizes: ['desktop', 'mobile'],
+    waitMs: 500,
+    full: false,
+    diff: '',
+    chrome: '',
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') {
+      printHelp();
+      process.exit(0);
+    } else if (a === '--out' && argv[i + 1]) {
+      args.out = path.resolve(argv[++i]);
+    } else if (a === '--sizes' && argv[i + 1]) {
+      args.sizes = argv[++i].split(',').map((s) => s.trim()).filter((s) => VIEWPORTS[s]);
+    } else if (a === '--wait' && argv[i + 1]) {
+      args.waitMs = Math.max(0, Number(argv[++i]) || 500);
+    } else if (a === '--full') {
+      args.full = true;
+    } else if (a === '--diff' && argv[i + 1]) {
+      args.diff = path.resolve(argv[++i]);
+    } else if (a === '--chrome' && argv[i + 1]) {
+      args.chrome = argv[++i];
+    } else if (!a.startsWith('-') && !args.target) {
+      args.target = a;
+    }
+  }
+  if (!args.target) {
+    printHelp();
+    process.exit(1);
+  }
+  if (args.sizes.length === 0) args.sizes = ['desktop', 'mobile'];
+  return args;
+}
+
+async function findBrowser(explicitPath) {
+  const candidates = [];
+  if (explicitPath) candidates.push(explicitPath);
+  if (process.env.CHROME_PATH) candidates.push(process.env.CHROME_PATH);
+  if (process.platform === 'win32') {
+    const localApp = process.env.LOCALAPPDATA || '';
+    candidates.push(
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+      path.join(localApp, 'Google\\Chrome\\Application\\chrome.exe'),
+      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+      'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    );
+  } else if (process.platform === 'darwin') {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    );
+  } else {
+    candidates.push(
+      '/usr/bin/google-chrome',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/usr/bin/microsoft-edge',
+    );
+  }
+  for (const c of candidates) {
+    if (!c) continue;
+    try {
+      await fs.access(c);
+      return c;
+    } catch {}
+  }
+  throw new Error('No Chrome/Edge executable found. Pass --chrome <path> or set CHROME_PATH.');
+}
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+async function startStaticServerIfLocal(target) {
+  if (/^https?:\/\//i.test(target) || /^file:\/\//i.test(target)) {
+    return { url: target, server: null };
+  }
+  const absFile = path.resolve(target);
+  const stat = await fs.stat(absFile);
+  const rootDir = stat.isDirectory() ? absFile : path.dirname(absFile);
+  const entryName = stat.isDirectory() ? 'index.html' : path.basename(absFile);
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const cleanUrl = (req.url || '/').split('?')[0];
+      const rel = decodeURIComponent(cleanUrl).replace(/^\/+/, '');
+      const filePath = path.resolve(rootDir, rel || entryName);
+      if (!filePath.startsWith(rootDir)) {
+        res.writeHead(403).end('Forbidden');
+        return;
+      }
+      const data = await fs.readFile(filePath);
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      if (req.url === '/favicon.ico') {
+        res.writeHead(204).end();
+        return;
+      }
+      res.writeHead(404).end('Not found');
+    }
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  return {
+    url: `http://127.0.0.1:${port}/${encodeURIComponent(entryName)}`,
+    server,
+  };
+}
+
+const RULE_FIX_HINTS = {
+  horizontalOverflow: 'Check fixed-width children, negative margins, or unclipped decorative elements; apply max-width: 100% and box-sizing: border-box.',
+  lowContrast: 'Darken foreground text or adjust background to achieve WCAG AA contrast >= 4.5:1 (>= 3:1 for large headings).',
+  tinyText: 'Raise font-size to >= 11px (prefer 12px for labels/captions, 14-15px for body copy).',
+  tightLineHeight: 'Set unitless line-height >= 1.5 for Chinese body copy and >= 1.25 for multiline headings/filter rows.',
+  mobileInputZoom: 'Set input/select/textarea font-size >= 16px on mobile viewports to prevent iOS Safari auto-zoom.',
+  stuckInvisible: 'Ensure above-the-fold hero elements render at opacity: 1 initially instead of waiting for IntersectionObserver.',
+  excessiveBordersOrShadows: 'Group content with 8px spacing rhythm and subtle surface contrast instead of wrapping every card in borders/shadows.',
+  aiIconSlop: 'Replace repetitive colored-circle icon cards with real UI slices, typography hierarchy, or structured spec lists.',
+  aiStatusSlop: 'Remove decorative status dot pills; reserve colored dots strictly for real live system status.',
+  kpiWeightOveruse: 'Reduce large KPI number font-weight to 400-500 and rely on font-size + tabular-nums for hierarchy.',
+  heavyWeightOveruse: 'Set body/list font-weight to 400 and secondary headings to 500 instead of 600-700 everywhere.',
+  bilingualLeakage: 'Remove decorative filler English sentences on Chinese pages; keep only real product names, technical terms, or code.',
+};
+
+/** Zero-dependency minimal RFC6455 client for Node.js 18/20 (where global WebSocket is absent) */
+class MinimalWS {
+  constructor(wsUrl) {
+    this._listeners = { open: [], message: [], error: [], close: [] };
+    this._buf = Buffer.alloc(0);
+    this._upgraded = false;
+    this._fragChunks = [];
+    this._fragOpcode = 0;
+
+    const u = new URL(wsUrl);
+    const port = Number(u.port) || 80;
+    const key = crypto.randomBytes(16).toString('base64');
+    this._socket = net.createConnection({ host: u.hostname, port }, () => {
+      const req = [
+        `GET ${u.pathname}${u.search} HTTP/1.1`,
+        `Host: ${u.host}`,
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        `Sec-WebSocket-Key: ${key}`,
+        'Sec-WebSocket-Version: 13',
+        '',
+        '',
+      ].join('\r\n');
+      this._socket.write(req);
+    });
+    this._socket.on('data', (chunk) => this._onData(chunk));
+    this._socket.on('error', (err) => this._emit('error', err));
+    this._socket.on('close', () => this._emit('close', {}));
+  }
+
+  addEventListener(type, fn, opts) {
+    const wrap = opts?.once
+      ? (ev) => {
+          this._listeners[type] = this._listeners[type].filter((f) => f !== wrap);
+          fn(ev);
+        }
+      : fn;
+    this._listeners[type]?.push(wrap);
+  }
+
+  _emit(type, ev) {
+    for (const fn of [...(this._listeners[type] || [])]) fn(ev);
+  }
+
+  _onData(chunk) {
+    this._buf = Buffer.concat([this._buf, chunk]);
+    if (!this._upgraded) {
+      const idx = this._buf.indexOf('\r\n\r\n');
+      if (idx === -1) return;
+      const head = this._buf.subarray(0, idx).toString('utf8');
+      this._buf = this._buf.subarray(idx + 4);
+      if (!head.includes(' 101 ')) {
+        this._emit('error', new Error(`WebSocket upgrade failed: ${head.split('\r\n')[0]}`));
+        this.close();
+        return;
+      }
+      this._upgraded = true;
+      this._emit('open', {});
+    }
+    this._parseFrames();
+  }
+
+  _parseFrames() {
+    while (this._buf.length >= 2) {
+      const b0 = this._buf[0];
+      const b1 = this._buf[1];
+      const fin = (b0 & 0x80) !== 0;
+      const opcode = b0 & 0x0f;
+      const masked = (b1 & 0x80) !== 0;
+      let len = b1 & 0x7f;
+      let offset = 2;
+      if (len === 126) {
+        if (this._buf.length < 4) return;
+        len = this._buf.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (this._buf.length < 10) return;
+        len = Number(this._buf.readBigUInt64BE(2));
+        offset = 10;
+      }
+      if (masked) offset += 4;
+      if (this._buf.length < offset + len) return;
+
+      let payload = this._buf.subarray(offset, offset + len);
+      if (masked) {
+        const mask = this._buf.subarray(offset - 4, offset);
+        const unmasked = Buffer.alloc(len);
+        for (let i = 0; i < len; i++) unmasked[i] = payload[i] ^ mask[i & 3];
+        payload = unmasked;
+      }
+      this._buf = this._buf.subarray(offset + len);
+
+      if (opcode === 0x8) {
+        this.close();
+        return;
+      }
+      if (opcode === 0x9) {
+        this._sendFrame(0xA, payload);
+        continue;
+      }
+      if (opcode === 0xA) continue;
+      if (opcode === 0x1 || opcode === 0x2) {
+        this._fragOpcode = opcode;
+        this._fragChunks = [payload];
+      } else if (opcode === 0x0) {
+        this._fragChunks.push(payload);
+      }
+      if (fin && this._fragChunks.length > 0) {
+        const full = Buffer.concat(this._fragChunks);
+        const op = this._fragOpcode;
+        this._fragChunks = [];
+        this._emit('message', { data: op === 0x1 ? full.toString('utf8') : full });
+      }
+    }
+  }
+
+  _sendFrame(opcode, payloadBuf) {
+    const len = payloadBuf.length;
+    const mask = crypto.randomBytes(4);
+    let header;
+    if (len < 126) {
+      header = Buffer.alloc(6);
+      header[0] = 0x80 | opcode;
+      header[1] = 0x80 | len;
+      mask.copy(header, 2);
+    } else if (len < 65536) {
+      header = Buffer.alloc(8);
+      header[0] = 0x80 | opcode;
+      header[1] = 0x80 | 126;
+      header.writeUInt16BE(len, 2);
+      mask.copy(header, 4);
+    } else {
+      header = Buffer.alloc(14);
+      header[0] = 0x80 | opcode;
+      header[1] = 0x80 | 127;
+      header.writeBigUInt64BE(BigInt(len), 2);
+      mask.copy(header, 10);
+    }
+    const masked = Buffer.alloc(len);
+    for (let i = 0; i < len; i++) masked[i] = payloadBuf[i] ^ mask[i & 3];
+    this._socket.write(Buffer.concat([header, masked]));
+  }
+
+  send(str) {
+    this._sendFrame(0x1, Buffer.from(str, 'utf8'));
+  }
+
+  close() {
+    try { this._socket.destroy(); } catch {}
+  }
+}
+
+function createCompatWebSocket(wsUrl) {
+  if (typeof globalThis.WebSocket === 'function' && !process.env.UI_LINT_FORCE_RAW_WS) {
+    return new globalThis.WebSocket(wsUrl);
+  }
+  return new MinimalWS(wsUrl);
+}
+
+class CDPClient {
+  constructor(ws) {
+    this.ws = ws;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = new Map();
+    ws.addEventListener('message', (ev) => {
+      const msg = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'));
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(`${msg.error.message} (${msg.error.code})`));
+        else resolve(msg.result);
+      } else if (msg.method && this.listeners.has(msg.method)) {
+        for (const fn of this.listeners.get(msg.method)) fn(msg.params);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+  close() {
+    try { this.ws.close(); } catch {}
+  }
+}
+
+async function connectCDP(port) {
+  const deadline = Date.now() + 12000;
+  let wsUrl = '';
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
+      if (res.ok) {
+        const list = await res.json();
+        const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (page) {
+          wsUrl = page.webSocketDebuggerUrl;
+          break;
+        }
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  if (!wsUrl) throw new Error('Timed out waiting for headless browser DevTools endpoint.');
+
+  const ws = createCompatWebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', (e) => reject(new Error(`WebSocket connection failed: ${e.message || 'error'}`)), { once: true });
+  });
+  return new CDPClient(ws);
+}
+
+/** In-page evaluation script implementing the 12 anti-AI-slop rules */
+function buildAuditFn(isMobileVp) {
+  return `((IS_MOBILE_VP) => {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const root = document.documentElement;
+  const body = document.body;
+  const findings = [];
+
+  function desc(el) {
+    if (!el || !el.tagName) return 'unknown';
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2) : [];
+    if (cls.length) s += '.' + cls.join('.');
+    const txt = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28);
+    return txt ? s + ' ("' + txt + '")' : s;
+  }
+
+  function isVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden') return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0.5 && r.height > 0.5;
+  }
+
+  function parseColor(str) {
+    if (!str || str === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+    const m = str.match(/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+%?))?\\s*\\)/i);
+    if (!m) return null;
+    let a = 1;
+    if (m[4] !== undefined) {
+      a = m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+    }
+    return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a };
+  }
+
+  function blendOver(fg, bg) {
+    const a = fg.a;
+    return {
+      r: fg.r * a + bg.r * (1 - a),
+      g: fg.g * a + bg.g * (1 - a),
+      b: fg.b * a + bg.b * (1 - a),
+      a: 1,
+    };
+  }
+
+  function relLum(c) {
+    const ch = [c.r, c.g, c.b].map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+
+  function contrastRatio(c1, c2) {
+    const l1 = relLum(c1);
+    const l2 = relLum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  function getEffectiveBg(el) {
+    const chain = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      const st = getComputedStyle(cur);
+      if (st.backgroundImage && st.backgroundImage !== 'none') return null;
+      const tag = cur.tagName.toLowerCase();
+      if (tag === 'img' || tag === 'video' || tag === 'canvas' || tag === 'svg') return null;
+      const bg = parseColor(st.backgroundColor);
+      if (bg && bg.a > 0) chain.push(bg);
+      cur = cur.parentElement;
+    }
+    let acc = { r: 255, g: 255, b: 255, a: 1 };
+    for (let i = chain.length - 1; i >= 0; i--) {
+      acc = blendOver(chain[i], acc);
+    }
+    return acc;
+  }
+
+  function hasDirectText(el) {
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3 && n.textContent.trim().length > 0) return true;
+    }
+    return false;
+  }
+
+  // 1. horizontalOverflow
+  const rootOverflowX = getComputedStyle(root).overflowX;
+  const bodyOverflowX = body ? getComputedStyle(body).overflowX : 'visible';
+  if (root.scrollWidth > vw + 2 && rootOverflowX !== 'hidden' && rootOverflowX !== 'clip' && bodyOverflowX !== 'hidden' && bodyOverflowX !== 'clip') {
+    const culprits = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (!isVisible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.right > vw + 2) {
+        culprits.push(desc(el) + ' (+' + Math.round(r.right - vw) + 'px)');
+        if (culprits.length >= 3) break;
+      }
+    }
+    findings.push({
+      rule: 'horizontalOverflow',
+      severity: 'error',
+      message: 'Page scrollWidth (' + root.scrollWidth + 'px) exceeds viewport (' + vw + 'px)',
+      samples: culprits,
+    });
+  }
+
+  const allEls = Array.from(document.querySelectorAll('body *'));
+  const lowContrastSamples = [];
+  const tinyTextSamples = [];
+  const tightLineSamples = [];
+  const mobileInputSamples = [];
+  const stuckInvisibleSamples = [];
+  const boxedInViewport = [];
+  const iconCircles = [];
+  const statusPills = [];
+  const heavyNumbers = [];
+
+  let totalWeightChars = 0;
+  let weight600Chars = 0;
+  let weight500Chars = 0;
+  let weightNodeCount = 0;
+  let pageCjkChars = 0;
+  let pageTotalChars = 0;
+  const bilingualSamples = [];
+
+  for (const el of allEls) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') continue;
+    const st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    const opacity = parseFloat(st.opacity);
+    const inViewport = r.top < vh && r.bottom > 0 && r.width > 0.5 && r.height > 0.5;
+    const directTxt = hasDirectText(el);
+    const trimmedText = (el.textContent || '').trim();
+
+    // 6. stuckInvisible
+    if (inViewport && r.width >= 20 && r.height >= 16 && opacity === 0 && !el.closest('[aria-hidden="true"], [hidden]')) {
+      const meaningful = trimmedText.length > 0 || el.querySelector('img, svg');
+      if (meaningful && !/sr-only|visually-hidden/i.test(el.className || '')) {
+        stuckInvisibleSamples.push(desc(el));
+      }
+    }
+
+    if (r.width <= 0.5 || r.height <= 0.5 || opacity === 0) continue;
+
+    // 5. mobileSmallInput
+    if ((IS_MOBILE_VP || vw <= 480) && (tag === 'input' || tag === 'textarea' || tag === 'select')) {
+      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      if (!el.disabled && !['hidden', 'checkbox', 'radio', 'range', 'color', 'file', 'submit', 'button', 'reset'].includes(type)) {
+        const fsPx = parseFloat(st.fontSize);
+        if (fsPx < 16) mobileInputSamples.push(desc(el) + ' (' + fsPx.toFixed(1) + 'px)');
+      }
+    }
+
+    const fsPx = parseFloat(st.fontSize);
+
+    // 2. lowContrast & 3. tinyText
+    if (directTxt) {
+      const ownText = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+      if (ownText.length > 0) {
+        const cjkCount = (ownText.match(/[\\u4e00-\\u9fff\\u3400-\\u4dbf]/g) || []).length;
+        pageCjkChars += cjkCount;
+        pageTotalChars += ownText.replace(/\\s+/g, '').length;
+
+        // 3. tinyText
+        if (ownText.length >= 2 && fsPx < 11 && tag !== 'sup' && tag !== 'sub' && !el.closest('svg')) {
+          tinyTextSamples.push(desc(el) + ' (' + fsPx.toFixed(1) + 'px)');
+        }
+
+        // 2. lowContrast
+        if (!el.closest('svg')) {
+          const fg = parseColor(st.color);
+          const bg = getEffectiveBg(el);
+          if (fg && bg && fg.a > 0) {
+            const effectiveFg = blendOver({ ...fg, a: fg.a * opacity }, bg);
+            const ratio = contrastRatio(effectiveFg, bg);
+            const fw = parseInt(st.fontWeight, 10) || 400;
+            const isLarge = fsPx >= 24 || (fsPx >= 18.66 && fw >= 700);
+            const minRatio = isLarge ? 3.0 : 4.5;
+            if (ratio < minRatio && lowContrastSamples.length < 5) {
+              lowContrastSamples.push(desc(el) + ' (contrast ' + ratio.toFixed(2) + ':1 < ' + minRatio + ')');
+            }
+          }
+        }
+
+        // 11. heavyWeightOveruse
+        const isHeadingOrAction = /^(h[1-6]|dt|legend|summary|button|th|code|pre|kbd)$/.test(tag) || !!el.closest('h1,h2,h3,h4,h5,h6,button,a,[role="button"],th,code,pre');
+        if (!isHeadingOrAction) {
+          const len = ownText.replace(/\\s+/g, '').length;
+          if (len > 0) {
+            const fw = parseInt(st.fontWeight, 10) || 400;
+            totalWeightChars += len;
+            weightNodeCount++;
+            if (fw >= 600) weight600Chars += len;
+            if (fw >= 500) weight500Chars += len;
+          }
+        }
+      }
+    }
+
+    // 4. tightLineHeight
+    if (/^(p|li|dd|blockquote|figcaption|div|td)$/.test(tag) && !el.querySelector('p, div, ul, ol, table')) {
+      const blockText = trimmedText;
+      const cjkCount = (blockText.match(/[\\u4e00-\\u9fff\\u3400-\\u4dbf]/g) || []).length;
+      const isLongBlock = cjkCount >= 30 || blockText.length >= 60;
+      if (isLongBlock && r.height >= fsPx * 1.8) {
+        const lhRaw = st.lineHeight;
+        const lhRatio = lhRaw === 'normal' ? 1.2 : (parseFloat(lhRaw) / fsPx);
+        const minLh = cjkCount >= 10 ? 1.4 : 1.3;
+        if (lhRatio < minLh && tightLineSamples.length < 4) {
+          tightLineSamples.push(desc(el) + ' (line-height ' + lhRatio.toFixed(2) + ' < ' + minLh + ')');
+        }
+      }
+    }
+
+    // 7. excessiveBordersOrShadows
+    const skipBoxTag = /^(html|body|main|header|footer|nav|form|table|thead|tbody|tr|td|th|button|a|input|select|textarea|img|svg|dialog|hr)$/.test(tag);
+    if (inViewport && !skipBoxTag && r.width >= 60 && r.height >= 28) {
+      const bTop = parseFloat(st.borderTopWidth) || 0;
+      const bBottom = parseFloat(st.borderBottomWidth) || 0;
+      const bLeft = parseFloat(st.borderLeftWidth) || 0;
+      const bRight = parseFloat(st.borderRightWidth) || 0;
+      const bc = parseColor(st.borderTopColor);
+      const hasFullBorder = bTop > 0 && bBottom > 0 && bLeft > 0 && bRight > 0 && bc && bc.a > 0.02;
+      const hasShadow = st.boxShadow && st.boxShadow !== 'none' && !/^rgba\\([^)]+,\\s*0\\)/.test(st.boxShadow);
+      if (hasFullBorder || hasShadow) {
+        boxedInViewport.push(el);
+      }
+    }
+
+    // 8. decoIconCircles
+    if (inViewport && !/^(button|a|input|select|img|svg)$/.test(tag) && el.getAttribute('role') !== 'button') {
+      if (r.width >= 20 && r.width <= 56 && r.height >= 20 && r.height <= 56 && Math.abs(r.width - r.height) <= 10) {
+        const rad = parseFloat(st.borderTopLeftRadius) || 0;
+        const bg = parseColor(st.backgroundColor);
+        const hasIcon = !!el.querySelector('svg, i');
+        if (rad >= 6 && bg && bg.a > 0.08 && hasIcon && trimmedText.length === 0) {
+          iconCircles.push(desc(el));
+        }
+      }
+    }
+
+    // 9. aiStatusSlop
+    if (inViewport && !/^(button|a|input|select|option)$/.test(tag) && el.getAttribute('role') !== 'button') {
+      const rad = parseFloat(st.borderTopLeftRadius) || 0;
+      const bg = parseColor(st.backgroundColor);
+      // Small status dot
+      if (r.width >= 5 && r.width <= 12 && r.height >= 5 && r.height <= 12 && rad >= r.width / 2 - 1 && bg && bg.a > 0.5) {
+        const maxCh = Math.max(bg.r, bg.g, bg.b);
+        const minCh = Math.min(bg.r, bg.g, bg.b);
+        if (maxCh - minCh >= 35) statusPills.push('dot:' + desc(el.parentElement || el));
+      }
+      // Status badge pill
+      if (r.height >= 16 && r.height <= 32 && r.width <= 160 && rad >= 10 && bg && bg.a > 0.06 && trimmedText.length >= 1 && trimmedText.length <= 20) {
+        if (/^(span|div|small|em)$/.test(tag) && directTxt) {
+          statusPills.push('pill:' + desc(el));
+        }
+      }
+    }
+
+    // 10. heavyDisplayNum
+    if (inViewport && !/^(h1|h2|h3|button|a)$/.test(tag) && directTxt && fsPx >= 24) {
+      const fw = parseInt(st.fontWeight, 10) || 400;
+      if (fw >= 600 && /^[\\s+$\\-¥€£%.,0-9kKmMbBsS万亿+]+$/.test(trimmedText) && /\\d/.test(trimmedText)) {
+        heavyNumbers.push(desc(el) + ' (' + fsPx.toFixed(0) + 'px/' + fw + ')');
+      }
+    }
+  }
+
+  if (lowContrastSamples.length) findings.push({ rule: 'lowContrast', severity: 'error', message: 'Low text contrast detected', samples: lowContrastSamples });
+  if (tinyTextSamples.length) findings.push({ rule: 'tinyText', severity: 'warn', message: 'Text smaller than 11px detected', samples: tinyTextSamples.slice(0, 5) });
+  if (tightLineSamples.length) findings.push({ rule: 'tightLineHeight', severity: 'warn', message: 'Tight multiline line-height detected', samples: tightLineSamples });
+  if (mobileInputSamples.length) findings.push({ rule: 'mobileSmallInput', severity: 'warn', message: 'Mobile text input <16px triggers iOS zoom', samples: mobileInputSamples });
+  if (stuckInvisibleSamples.length) findings.push({ rule: 'stuckInvisible', severity: 'error', message: 'Above-the-fold element stuck at opacity: 0', samples: stuckInvisibleSamples.slice(0, 5) });
+
+  // Check rule 7 count & nesting
+  let nestedCards = 0;
+  const boxedSet = new Set(boxedInViewport);
+  for (const parent of boxedInViewport) {
+    let childCount = 0;
+    for (const child of boxedInViewport) {
+      if (child !== parent && parent.contains(child)) childCount++;
+    }
+    if (childCount >= 2) nestedCards++;
+  }
+  if (boxedInViewport.length > 3 || nestedCards > 0) {
+    findings.push({
+      rule: 'excessiveBordersOrShadows',
+      severity: 'warn',
+      message: 'Too many bordered/shadowed boxes in viewport (' + boxedInViewport.length + ' boxes, ' + nestedCards + ' nested parents)',
+      samples: boxedInViewport.slice(0, 5).map(desc),
+    });
+  }
+
+  if (iconCircles.length >= 3) {
+    findings.push({ rule: 'decoIconCircles', severity: 'warn', message: 'Repetitive colored icon circles in viewport (' + iconCircles.length + ')', samples: iconCircles.slice(0, 5) });
+  }
+  if (statusPills.length >= 2) {
+    findings.push({ rule: 'aiStatusSlop', severity: 'warn', message: 'Repetitive status dots/pills detected (' + statusPills.length + ')', samples: statusPills.slice(0, 5) });
+  }
+  if (heavyNumbers.length >= 3) {
+    findings.push({ rule: 'heavyDisplayNum', severity: 'warn', message: 'Multiple heavy-weight (>=600) large metric numbers (' + heavyNumbers.length + ')', samples: heavyNumbers.slice(0, 5) });
+  }
+  if (weightNodeCount >= 8 && totalWeightChars > 0) {
+    const r600 = weight600Chars / totalWeightChars;
+    const r500 = weight500Chars / totalWeightChars;
+    if (r600 >= 0.35 || r500 >= 0.75) {
+      findings.push({
+        rule: 'heavyWeightOveruse',
+        severity: 'warn',
+        message: 'Body/list font-weight overuse (>=600: ' + Math.round(r600 * 100) + '%, >=500: ' + Math.round(r500 * 100) + '%)',
+        samples: [],
+      });
+    }
+  }
+
+  // 12. bilingualLeakage
+  const pageCjkRatio = pageTotalChars > 0 ? pageCjkChars / pageTotalChars : 0;
+  if (pageCjkRatio > 0.3) {
+    const funcWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'and', 'or', 'in', 'on', 'for', 'with', 'by', 'as', 'at', 'from', 'that', 'this', 'your', 'our', 'we', 'you', 'can', 'will']);
+    for (const el of document.querySelectorAll('p, li, figcaption, blockquote, td')) {
+      if (!isVisible(el) || el.closest('nav, code, pre, kbd, samp, h1, h2, h3, h4, h5, h6')) continue;
+      const t = (el.textContent || '').trim();
+      const runs = t.match(/[A-Za-z][A-Za-z0-9'\\-]*(?:\\s+[A-Za-z][A-Za-z0-9'\\-]*){3,}/g) || [];
+      for (const run of runs) {
+        const words = run.split(/\\s+/);
+        const hasLower = words.some((w) => /[a-z]/.test(w));
+        const funcHits = words.filter((w) => funcWords.has(w.toLowerCase())).length;
+        if (hasLower && funcHits >= 2) {
+          bilingualSamples.push(desc(el) + ' -> "' + run.slice(0, 48) + '"');
+          break;
+        }
+      }
+      if (bilingualSamples.length >= 4) break;
+    }
+    if (bilingualSamples.length > 0) {
+      findings.push({ rule: 'bilingualLeakage', severity: 'warn', message: 'Decorative English sentences embedded in Chinese page', samples: bilingualSamples });
+    }
+  }
+
+  return findings;
+})(${Boolean(isMobileVp)})`;
+}
+
+async function makeThumb480(cdp, desktopPngBase64) {
+  const expr = `(async () => {
+    const img = new Image();
+    img.src = "data:image/png;base64,${desktopPngBase64}";
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+    const c = document.createElement('canvas');
+    c.width = 480;
+    c.height = 300;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, 480, 300);
+    return c.toDataURL('image/png').split(',')[1];
+  })()`;
+  const res = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+  return res.result.value;
+}
+
+async function run() {
+  const args = parseArgs(process.argv.slice(2));
+  await fs.mkdir(args.out, { recursive: true });
+  const browserPath = await findBrowser(args.chrome);
+  const { url, server } = await startStaticServerIfLocal(args.target);
+  const port = await getFreePort();
+  const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ui-craft-cdp-'));
+
+  let proc = null;
+  let cdp = null;
+  const report = {
+    target: args.target,
+    url,
+    timestamp: new Date().toISOString(),
+    viewports: {},
+    totalLintIssues: 0,
+    totalRuntimeErrors: 0,
+  };
+
+  try {
+    proc = spawn(browserPath, [
+      '--headless=new',
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${userDataDir}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--mute-audio',
+      '--disable-background-networking',
+      'about:blank',
+    ], { stdio: 'ignore' });
+
+    cdp = await connectCDP(port);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+
+    let activeSize = 'init';
+    const errorsBySize = {};
+    for (const s of args.sizes) errorsBySize[s] = [];
+
+    cdp.on('Runtime.consoleAPICalled', (p) => {
+      if (p.type === 'error' && errorsBySize[activeSize]) {
+        const text = (p.args || []).map((a) => a.value ?? a.description ?? '').join(' ').trim();
+        errorsBySize[activeSize].push({ type: 'console.error', text });
+      }
+    });
+    cdp.on('Runtime.exceptionThrown', (p) => {
+      if (errorsBySize[activeSize]) {
+        errorsBySize[activeSize].push({ type: 'exception', text: p.exceptionDetails?.text || 'Uncaught exception' });
+      }
+    });
+    cdp.on('Network.responseReceived', (p) => {
+      if (p.response?.status >= 400 && !String(p.response.url || '').endsWith('/favicon.ico') && errorsBySize[activeSize]) {
+        errorsBySize[activeSize].push({ type: 'http', status: p.response.status, url: p.response.url });
+      }
+    });
+    cdp.on('Network.loadingFailed', (p) => {
+      if (!p.canceled && errorsBySize[activeSize]) {
+        errorsBySize[activeSize].push({ type: 'network', text: p.errorText || 'load failed' });
+      }
+    });
+
+    for (const size of args.sizes) {
+      const vp = VIEWPORTS[size];
+      activeSize = size;
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: vp.width,
+        height: vp.height,
+        deviceScaleFactor: vp.dpr,
+        mobile: vp.mobile,
+      });
+
+      const loadDone = new Promise((resolve) => {
+        const handler = () => resolve();
+        cdp.on('Page.loadEventFired', handler);
+      });
+      await cdp.send('Page.navigate', { url });
+      await Promise.race([loadDone, new Promise((r) => setTimeout(r, 10000))]);
+      await cdp.send('Runtime.evaluate', {
+        expression: `(async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; })()`,
+        awaitPromise: true,
+      });
+      if (args.waitMs > 0) await new Promise((r) => setTimeout(r, args.waitMs));
+
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      const shotPath = path.join(args.out, `${size}.png`);
+      await fs.writeFile(shotPath, Buffer.from(shot.data, 'base64'));
+
+      let thumbPath = null;
+      if (size === 'desktop') {
+        const thumbData = await makeThumb480(cdp, shot.data);
+        thumbPath = path.join(args.out, 'thumb-480.png');
+        await fs.writeFile(thumbPath, Buffer.from(thumbData, 'base64'));
+      }
+
+      let fullPath = null;
+      if (args.full) {
+        const fullShot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+        fullPath = path.join(args.out, `${size}-full.png`);
+        await fs.writeFile(fullPath, Buffer.from(fullShot.data, 'base64'));
+      }
+
+      const auditRes = await cdp.send('Runtime.evaluate', {
+        expression: buildAuditFn(vp.mobile),
+        returnByValue: true,
+      });
+      const rawIssues = auditRes.result?.value || [];
+      const issues = rawIssues.map((iss) => ({
+        ...iss,
+        fixHint: RULE_FIX_HINTS[iss.rule] || 'Inspect DOM/CSS properties and verify against ui-craft aesthetic rules.',
+      }));
+      const runtimeErrors = errorsBySize[size] || [];
+
+      report.viewports[size] = {
+        width: vp.width,
+        height: vp.height,
+        screenshot: shotPath,
+        ...(thumbPath ? { thumb480: thumbPath } : {}),
+        ...(fullPath ? { fullScreenshot: fullPath } : {}),
+        issues,
+        runtimeErrors,
+      };
+      report.totalLintIssues += issues.length;
+      report.totalRuntimeErrors += runtimeErrors.length;
+    }
+
+    if (args.diff) {
+      const baseline = JSON.parse(await fs.readFile(args.diff, 'utf8'));
+      const collectRules = (rep) => {
+        const list = [];
+        for (const [sz, info] of Object.entries(rep.viewports || {})) {
+          for (const iss of info.issues || []) list.push(`${sz}:${iss.rule}`);
+        }
+        return list;
+      };
+      const baseRules = collectRules(baseline);
+      const currRules = collectRules(report);
+      const currSet = new Set(currRules);
+      const baseSet = new Set(baseRules);
+      report.diff = {
+        baselinePath: args.diff,
+        baselineIssues: baseline.totalLintIssues ?? baseRules.length,
+        currentIssues: report.totalLintIssues,
+        issueDelta: report.totalLintIssues - (baseline.totalLintIssues ?? baseRules.length),
+        baselineRuntimeErrors: baseline.totalRuntimeErrors ?? 0,
+        currentRuntimeErrors: report.totalRuntimeErrors,
+        errorDelta: report.totalRuntimeErrors - (baseline.totalRuntimeErrors ?? 0),
+        resolved: baseRules.filter((r) => !currSet.has(r)),
+        added: currRules.filter((r) => !baseSet.has(r)),
+      };
+    }
+
+    const reportPath = path.join(args.out, 'report.json');
+    await fs.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf8');
+
+    console.log(`ui-lint completed: ${report.totalLintIssues} lint issue(s), ${report.totalRuntimeErrors} runtime error(s).`);
+    for (const [size, info] of Object.entries(report.viewports)) {
+      console.log(`- [${size}] ${info.screenshot} (${info.issues.length} issues)`);
+      for (const iss of info.issues) {
+        console.log(`    * ${iss.rule}: ${iss.message}${iss.samples?.length ? ' -> ' + iss.samples.slice(0, 2).join('; ') : ''}`);
+        if (iss.fixHint) console.log(`      Fix: ${iss.fixHint}`);
+      }
+    }
+    if (report.diff) {
+      const d = report.diff;
+      const sign = d.issueDelta > 0 ? `+${d.issueDelta}` : `${d.issueDelta}`;
+      console.log(`Diff vs baseline: issues ${d.baselineIssues} -> ${d.currentIssues} (${sign}), runtime errors ${d.baselineRuntimeErrors} -> ${d.currentRuntimeErrors}.`);
+      if (d.resolved.length) console.log(`  Resolved (${d.resolved.length}): ${d.resolved.join(', ')}`);
+      if (d.added.length) console.log(`  Added (${d.added.length}): ${d.added.join(', ')}`);
+    }
+    console.log(`Report: ${reportPath}`);
+  } finally {
+    if (cdp) cdp.close();
+    if (proc) {
+      try { proc.kill('SIGKILL'); } catch {}
+    }
+    if (server) server.close();
+    await fs.rm(userDataDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+run().catch((err) => {
+  console.error('ui-lint failed:', err.message);
+  process.exit(1);
+});

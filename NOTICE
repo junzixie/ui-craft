@@ -1,0 +1,15 @@
+ui-craft (v2.0.0)
+MIT License — Copyright (c) 2026 junzixie
+
+Inspiration & Attribution Notice:
+All code (scripts/ui-lint.mjs, scripts/build-compare.mjs), documentation, aesthetic rules,
+and reference manuals in ui-craft are independently authored by junzixie.
+
+Selected workflow concepts — including progressive reference loading, distinct 3-direction
+comparison before full implementation, art-directed visual worldviews for landing pages,
+and isolated blind review — were inspired by the MIT-licensed open-source project oil-ui
+(https://github.com/oil-oil/oil-ui). Per open-source best practices and the MIT License,
+we acknowledge the original oil-ui project and its authors here.
+
+ui-craft is an independent open-source project and is not affiliated with or endorsed by
+Oil UI / Oil UI Pro, nor does it contain any proprietary Oil UI Pro content.

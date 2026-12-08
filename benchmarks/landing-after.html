@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FluxWrite 中文校稿工具（ui-craft v2.0 落地页）</title>
+<style>
+  :root{--bg:#faf7f0;--surface:#f1eadf;--ink:#1c1917;--muted:#57534e;--line:#d6cfc2;--accent:#b83823}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.65}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .logo{font-weight:500;letter-spacing:.04em}
+  .btn{height:38px;padding:0 18px;border:0;border-radius:4px;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+  .hero{padding:56px 0 44px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--accent);margin:0 0 12px}
+  h1{margin:0 0 16px;font-family:"Songti SC",Georgia,serif;font-size:44px;font-weight:400;line-height:1.24;max-width:700px}
+  .lead{margin:0 0 26px;max-width:560px;color:var(--muted)}
+  .slice{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:32px 0}
+  .col-label{font-size:12px;color:var(--muted);margin-bottom:8px;font-family:ui-monospace,Consolas,monospace}
+  .raw{padding:18px;background:var(--surface);color:var(--muted);border-left:2px solid #a8a29e}
+  .fixed{padding:18px;background:#fff;color:var(--ink);border-left:2px solid var(--accent)}
+  del{color:#991b1b;background:#fee2e2;padding:0 3px}
+  ins{text-decoration:none;color:#14532d;background:#dcfce7;padding:0 3px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">FluxWrite · 中文实证校稿器</div>
+      <button class="btn" type="button">粘贴一段稿子实测</button>
+    </header>
+    <section class="hero">
+      <p class="kicker">本地规则引擎 · 0 Token 消耗 · 1 秒出改稿单</p>
+      <h1>把“赋能、重塑、综上所述”从你的稿子里删干净。</h1>
+      <p class="lead">不做空洞的 AI 续写。专注标出书面翻译腔、超过 45 字喘不过气的长句，以及直接照抄新闻通稿的段落。</p>
+      <button class="btn" type="button">打开离线校稿台</button>
+    </section>
+    <section class="slice">
+      <div>
+        <div class="col-label">输入原稿（命中 3 处套话 · 42 字）</div>
+        <div class="raw">大家好，在当今 AI 时代，这款工具<del>全方位赋能</del>创作者，<del>彻底重塑</del>工作流，<del>综上所述</del>非常值得推荐。</div>
+      </div>
+      <div>
+        <div class="col-label">修订建议（省 18 字 · 可直接口播）</div>
+        <div class="fixed"><ins>别再手动抠绿幕了。</ins>把网页导出的透明底视频直接拖进剪映，<ins>30 秒就能叠在实拍画面上。</ins></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

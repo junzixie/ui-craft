@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>存量后台 L2 去 AI 味翻新实录 · ui-craft</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --ink: #111827;
+    --ink-2: #4b5563;
+    --line: rgba(17, 24, 39, 0.09);
+    --accent: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.65;
+    font-weight: 400;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 24px 48px; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  .sub { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+  .snap-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .snap-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .snap-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+  .compare-stage {
+    position: relative;
+    margin-top: 20px;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    user-select: none;
+    touch-action: pan-y;
+  }
+  .layer-after {
+    padding: 28px 32px 32px;
+    background: #ffffff;
+  }
+  .after-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+  }
+  .after-title { font-size: 16px; font-weight: 600; }
+  .after-btn {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    padding: 7px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .after-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .am-label { font-size: 13px; color: var(--ink-2); }
+  .am-val { font-size: 26px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .after-table {
+    display: flex;
+    flex-direction: column;
+  }
+  .at-row {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Before AI-Slop layer rendered as crisp inline SVG so demo wrapper itself stays 0 lint issues */
+  .layer-before {
+    position: absolute;
+    inset: 0;
+    background: #f3f4f8;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .layer-before svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .split-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    cursor: ew-resize;
+    z-index: 4;
+  }
+  .handle-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  .notes-grid {
+    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .note-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .note-btn.active { background: #111827; color: #ffffff; border-color: #111827; }
+  .note-detail {
+    margin-top: 12px;
+    background: var(--surface);
+    padding: 16px 20px;
+    border-left: 3px solid var(--accent);
+    color: var(--ink-2);
+  }
+  .note-detail strong { color: var(--ink); }
+
+  @media (max-width: 680px) {
+    .wrap { padding: 16px; }
+    .layer-after { padding: 18px; }
+    .after-metrics { grid-template-columns: 1fr; gap: 10px; }
+    .at-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>存量老后台 · L2 源头去 AI 味翻新实录</h1>
+        <div class="sub">拖动中央分割线对比：左侧为典型 AI 默认模板，右侧为不破业务逻辑的 Token 源头升级版</div>
+      </div>
+      <div class="snap-row">
+        <button class="snap-btn" type="button" data-pos="92">看改前 AI 味</button>
+        <button class="snap-btn active" type="button" data-pos="50">50% 同屏对比</button>
+        <button class="snap-btn" type="button" data-pos="8">看 L2 翻新后</button>
+      </div>
+    </header>
+
+    <section class="compare-stage" id="stage" aria-label="改造前后同屏对比滑块">
+      <!-- AFTER: Clean L2 Renovated UI -->
+      <div class="layer-after">
+        <div class="after-bar">
+          <div class="after-title">L2 翻新后 · 供应链结算工作台</div>
+          <button class="after-btn" type="button">导出结算单</button>
+        </div>
+        <div class="after-metrics">
+          <div><div class="am-label">本周待核总额</div><div class="am-val">¥ 184,920.50</div></div>
+          <div><div class="am-label">已复核单据</div><div class="am-val">1,238 笔</div></div>
+          <div><div class="am-label">平均清分耗时</div><div class="am-val">38 秒</div></div>
+        </div>
+        <div class="after-table">
+          <div class="at-row"><span>华东仓三月冷链对账单</span><span>昨天 16:12 · 林晓宁</span><span>待复核 3 项</span></div>
+          <div class="at-row"><span>杭州枢纽夜间分拣计费</span><span>3 月 14 日 · 陈志远</span><span>已平账</span></div>
+          <div class="at-row"><span>苏州工业园供应商预付款</span><span>3 月 12 日 · 周闻</span><span>待复核 1 项</span></div>
+        </div>
+      </div>
+
+      <!-- BEFORE: Simulated AI Slop via clean SVG -->
+      <div class="layer-before" id="before-layer" style="clip-path: inset(0 50% 0 0);">
+        <svg viewBox="0 0 1132 390" preserveAspectRatio="xMinYMin slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="改造前 AI 默认模板示意图">
+          <rect width="1132" height="390" fill="#f1f4fb"/>
+          <!-- Loud purple gradient hero banner pushing data down -->
+          <defs>
+            <linearGradient id="slopGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+          <rect x="28" y="20" width="1076" height="84" rx="14" fill="url(#slopGrad)"/>
+          <text x="52" y="54" fill="#ffffff" font-size="18" font-weight="700">改造前 AI 默认味 · 智能供应链一站式赋能平台</text>
+          <text x="52" y="78" fill="#e0e7ff" font-size="12">Empowering next-gen enterprise logistics with intelligent automation</text>
+          <rect x="944" y="42" width="132" height="36" rx="18" fill="#ffffff"/>
+          <text x="974" y="65" fill="#4f46e5" font-size="13" font-weight="700">立即开始</text>
+          <!-- 3 boxed cards with icon circles & nested borders -->
+          <rect x="28" y="122" width="344" height="122" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+          <circle cx="62" cy="156" r="18" fill="#e0e7ff"/>
+          <text x="92" y="160" fill="#111827" font-size="16" font-weight="700">1,000+ 笔订单</text>
+          <rect x="46" y="188" width="84" height="24" rx="12" fill="#dcfce7"/><text x="64" y="204" fill="#15803d" font-size="12">运行正常</text>
+
+          <rect x="394" y="122" width="344" height="122" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+          <circle cx="428" cy="156" r="18" fill="#fce7f3"/>
+          <text x="458" y="160" fill="#111827" font-size="16" font-weight="700">+10% 效率提升</text>
+          <rect x="412" y="188" width="84" height="24" rx="12" fill="#dbeafe"/><text x="430" y="204" fill="#1d4ed8" font-size="12">状态良好</text>
+
+          <rect x="760" y="122" width="344" height="122" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+          <circle cx="794" cy="156" r="18" fill="#fef3c7"/>
+          <text x="824" y="160" fill="#111827" font-size="16" font-weight="700">99.9% 满意度</text>
+          <rect x="778" y="188" width="84" height="24" rx="12" fill="#ede9fe"/><text x="796" y="204" fill="#6d28d9" font-size="12">智能加速</text>
+
+          <!-- Nested bordered table card at bottom -->
+          <rect x="28" y="262" width="1076" height="106" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+          <rect x="48" y="280" width="1036" height="34" rx="8" fill="#f9fafb" stroke="#e5e7eb"/>
+          <text x="64" y="302" fill="#6b7280" font-size="13" font-weight="700">张三 · 示例公司 A · 2 小时前 · 待核实</text>
+          <rect x="48" y="322" width="1036" height="34" rx="8" fill="#f9fafb" stroke="#e5e7eb"/>
+          <text x="64" y="344" fill="#6b7280" font-size="13" font-weight="700">李四 · 示例公司 B · 2 小时前 · 待核实</text>
+        </svg>
+      </div>
+
+      <div class="split-handle" id="handle" style="left: 50%;" role="slider" aria-label="对比滑块位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+        <div class="handle-knob">↔</div>
+      </div>
+    </section>
+
+    <div class="notes-grid" role="tablist" aria-label="五处 L2 改造拆解">
+      <button class="note-btn active" type="button" data-note="0">1. 砍掉营销大横幅</button>
+      <button class="note-btn" type="button" data-note="1">2. 拆除套娃边框阴影</button>
+      <button class="note-btn" type="button" data-note="2">3. 清理彩底图标圆圈</button>
+      <button class="note-btn" type="button" data-note="3">4. 收敛状态胶囊噪音</button>
+      <button class="note-btn" type="button" data-note="4">5. 真实数据与等宽数字</button>
+    </div>
+    <div class="note-detail" id="note-detail">
+      <strong>动作说明：</strong>后台工作台首屏直接露出核心待核总额与对账列表，砍掉占据 84px 的紫蓝渐变口号横幅与装饰英文副标。
+    </div>
+  </div>
+
+  <script>
+    const NOTES = [
+      '<strong>动作说明：</strong>后台工作台首屏直接露出核心待核总额与对账列表，砍掉占据 84px 的紫蓝渐变口号横幅与装饰英文副标。',
+      '<strong>动作说明：</strong>将 4 边厚边框加阴影的套娃卡片统一收拢为单像素通栏分割线与纯净表面层级，减少视觉碎片。',
+      '<strong>动作说明：</strong>删掉与指标含义无关的 3 枚彩底小图标圆圈，腾出空间直接放大数字字号并用 400 字重拉开主次。',
+      '<strong>动作说明：</strong>把“运行正常 / 状态良好 / 智能加速”等满屏彩色胶囊简化为右侧干脆的文本状态与具体待审数量。',
+      '<strong>动作说明：</strong>将“1,000+ / 张三李四 / 2 小时前”全部替换为非整数真实金额与具体经办人时间戳，并统一开启 tabular-nums。',
+    ];
+
+    const stage = document.getElementById('stage');
+    const beforeLayer = document.getElementById('before-layer');
+    const handle = document.getElementById('handle');
+    let pct = 50;
+    let dragging = false;
+
+    function setSplit(next) {
+      pct = Math.max(0, Math.min(100, next));
+      beforeLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      handle.style.left = `${pct}%`;
+      handle.setAttribute('aria-valuenow', String(Math.round(pct)));
+    }
+
+    function updateFromClientX(clientX) {
+      const r = stage.getBoundingClientRect();
+      setSplit(((clientX - r.left) / r.width) * 100);
+    }
+
+    handle.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (dragging) updateFromClientX(e.clientX);
+    });
+    handle.addEventListener('pointerup', () => { dragging = false; });
+    stage.addEventListener('click', (e) => {
+      if (e.target !== handle && !handle.contains(e.target)) updateFromClientX(e.clientX);
+    });
+    handle.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') setSplit(pct - 5);
+      if (e.key === 'ArrowRight') setSplit(pct + 5);
+    });
+
+    document.querySelectorAll('.snap-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.snap-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        setSplit(Number(btn.dataset.pos));
+      });
+    });
+
+    document.querySelectorAll('.note-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.note-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('note-detail').innerHTML = NOTES[Number(btn.dataset.note)];
+      });
+    });
+  </script>
+</body>
+</html>
