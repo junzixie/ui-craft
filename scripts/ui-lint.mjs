@@ -178,14 +178,185 @@ const RULE_FIX_HINTS = {
   tinyText: 'Raise font-size to >= 11px (prefer 12px for labels/captions, 14-15px for body copy).',
   tightLineHeight: 'Set unitless line-height >= 1.5 for Chinese body copy and >= 1.25 for multiline headings/filter rows.',
   mobileInputZoom: 'Set input/select/textarea font-size >= 16px on mobile viewports to prevent iOS Safari auto-zoom.',
+  mobileSmallInput: 'Set input/select/textarea font-size >= 16px on mobile viewports to prevent iOS Safari auto-zoom.',
   stuckInvisible: 'Ensure above-the-fold hero elements render at opacity: 1 initially instead of waiting for IntersectionObserver.',
   excessiveBordersOrShadows: 'Group content with 8px spacing rhythm and subtle surface contrast instead of wrapping every card in borders/shadows.',
   aiIconSlop: 'Replace repetitive colored-circle icon cards with real UI slices, typography hierarchy, or structured spec lists.',
+  decoIconCircles: 'Replace repetitive colored-circle icon cards with real UI slices, typography hierarchy, or structured spec lists.',
   aiStatusSlop: 'Remove decorative status dot pills; reserve colored dots strictly for real live system status.',
   kpiWeightOveruse: 'Reduce large KPI number font-weight to 400-500 and rely on font-size + tabular-nums for hierarchy.',
+  heavyDisplayNum: 'Reduce large KPI number font-weight to 400-500 and rely on font-size + tabular-nums for hierarchy.',
   heavyWeightOveruse: 'Set body/list font-weight to 400 and secondary headings to 500 instead of 600-700 everywhere.',
   bilingualLeakage: 'Remove decorative filler English sentences on Chinese pages; keep only real product names, technical terms, or code.',
+  aiClicheCopy: 'Replace empty AI buzzwords and unverified vanity metrics (e.g. 赋能未来 / 10,000+ 企业信赖 / Lorem ipsum) with concrete product facts and verifiable numbers.',
+  aiPurpleGlow: 'Eliminate generic AI indigo/violet/magenta gradient backdrops and blurred neon orbs; anchor the palette to one concrete material worldview.',
 };
+
+function computeCraftScore(rep) {
+  let penalty = 0;
+  for (const info of Object.values(rep.viewports || {})) {
+    for (const iss of info.issues || []) {
+      penalty += iss.severity === 'error' ? 14 : 8;
+    }
+    penalty += (info.runtimeErrors || []).length * 12;
+  }
+  const score = Math.max(0, Math.min(100, 100 - penalty));
+  const grade = score >= 95 ? 'S' : score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : 'D';
+  return { score, grade };
+}
+
+function escHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildAuditHtml(report, shotBase64Map) {
+  const gradeColor = {
+    S: '#15803d',
+    A: '#1d4ed8',
+    B: '#b45309',
+    C: '#c2410c',
+    D: '#b91c1c',
+  }[report.craftGrade] || '#111827';
+
+  const diffBanner = report.diff ? (() => {
+    const d = report.diff;
+    const scoreDelta = typeof d.scoreDelta === 'number' ? d.scoreDelta : 0;
+    const signScore = scoreDelta >= 0 ? `+${scoreDelta}` : `${scoreDelta}`;
+    const signIss = d.issueDelta > 0 ? `+${d.issueDelta}` : `${d.issueDelta}`;
+    return `
+      <section class="diff-strip" aria-label="改造前后得分对比">
+        <div>
+          <div class="k">改造前后评分跃升（--diff 实证）</div>
+          <div class="v">${d.baselineScore ?? '—'} (${escHtml(d.baselineGrade || '—')}) → <strong style="color:${gradeColor}">${report.craftScore} (${escHtml(report.craftGrade)})</strong> <span class="delta">${signScore} 分</span></div>
+        </div>
+        <div>
+          <div class="k">14 项体检告警变化</div>
+          <div class="v">${d.baselineIssues} → ${d.currentIssues} <span class="delta">(${signIss})</span></div>
+        </div>
+        <div>
+          <div class="k">已清零规则（${(d.resolved || []).length}）</div>
+          <div class="resolved-list">${(d.resolved || []).length ? escHtml(d.resolved.join(', ')) : '无新增清零项'}</div>
+        </div>
+      </section>
+    `;
+  })() : '';
+
+  const vpSections = Object.entries(report.viewports || {}).map(([size, info]) => {
+    const b64 = shotBase64Map[size] || '';
+    const thumbB64 = size === 'desktop' ? (shotBase64Map.thumb480 || '') : '';
+    const issueHtml = (info.issues || []).length
+      ? `<ul class="issue-list">${info.issues.map((iss) => `
+          <li class="issue-item">
+            <div class="issue-head">
+              <span class="sev sev-${escHtml(iss.severity || 'warn')}">${escHtml((iss.severity || 'warn').toUpperCase())}</span>
+              <code class="rule-id">${escHtml(iss.rule)}</code>
+              <span class="issue-msg">${escHtml(iss.message)}</span>
+            </div>
+            ${(iss.samples || []).length ? `<div class="issue-samples">${iss.samples.map((s) => `<code>${escHtml(s)}</code>`).join('')}</div>` : ''}
+            ${iss.fixHint ? `<div class="issue-fix">修复建议：${escHtml(iss.fixHint)}</div>` : ''}
+          </li>`).join('')}</ul>`
+      : `<div class="clean-pass">✓ 当前视口 14 项反 AI 味规则全部 0 告警通过</div>`;
+
+    const errHtml = (info.runtimeErrors || []).length
+      ? `<div class="err-box"><strong>运行时报错 (${info.runtimeErrors.length})：</strong>${info.runtimeErrors.map((e) => `<code>${escHtml(e.text || e.url || JSON.stringify(e))}</code>`).join(' ')}</div>`
+      : '';
+
+    return `
+      <section class="vp-section">
+        <div class="vp-head">
+          <h2>${size === 'desktop' ? '桌面视口' : '手机视口'} · ${info.width}×${info.height}</h2>
+          <span class="vp-stat">${info.issues.length} 项告警 · ${(info.runtimeErrors || []).length} 运行报错</span>
+        </div>
+        <div class="vp-grid ${thumbB64 ? 'has-thumb' : ''}">
+          <div class="shot-card">
+            ${b64 ? `<img src="data:image/png;base64,${b64}" alt="${escHtml(size)} 实机截图">` : '<div class="empty">无截图</div>'}
+          </div>
+          ${thumbB64 ? `
+          <div class="thumb-card">
+            <div class="k">3 秒一眼缩略图（480×300 · 测排版与焦点层级）</div>
+            <img src="data:image/png;base64,${thumbB64}" alt="480x300 缩略图">
+          </div>` : ''}
+        </div>
+        ${errHtml}
+        ${issueHtml}
+      </section>
+    `;
+  }).join('\n');
+
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ui-craft v3.0 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#ffffff;--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--accent:#1d4ed8;--font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.65}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 64px}
+  .top-bar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+  .kicker{font-family:var(--mono);font-size:12px;color:var(--accent);margin:0 0 6px}
+  h1{margin:0 0 6px;font-size:26px;font-weight:500;line-height:1.3}
+  .meta{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all}
+  .score-box{display:flex;align-items:baseline;gap:14px;background:var(--surface);padding:14px 20px;border-top:3px solid ${gradeColor}}
+  .score-num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:40px;font-weight:500;line-height:1;color:${gradeColor}}
+  .score-grade{font-family:var(--mono);font-size:20px;font-weight:600;color:${gradeColor}}
+  .score-sub{font-size:12px;color:var(--muted)}
+  .diff-strip{margin-top:20px;background:var(--surface);padding:16px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-left:3px solid var(--accent)}
+  .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .v{font-family:var(--mono);font-size:16px;font-variant-numeric:tabular-nums}
+  .delta{color:var(--accent);font-size:13px}
+  .resolved-list{font-family:var(--mono);font-size:12px;color:#15803d;word-break:break-word}
+  .vp-section{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+  .vp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .vp-head h2{margin:0;font-size:18px;font-weight:500}
+  .vp-stat{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .vp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
+  .vp-grid.has-thumb{grid-template-columns:minmax(0,1.6fr) minmax(0,0.9fr);align-items:start}
+  .shot-card,.thumb-card{background:var(--surface);padding:12px}
+  .shot-card img,.thumb-card img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+  .clean-pass{background:var(--surface);padding:12px 16px;color:#15803d;font-weight:500;border-left:3px solid #15803d}
+  .err-box{background:#fef2f2;color:#991b1b;padding:12px 16px;margin-bottom:12px;border-left:3px solid #b91c1c;font-size:13px}
+  .issue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .issue-item{background:var(--surface);padding:14px 16px;border-left:3px solid #d97706}
+  .issue-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+  .sev{font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:3px;font-weight:600}
+  .sev-error{background:#fee2e2;color:#991b1b}
+  .sev-warn{background:#fef3c7;color:#92400e}
+  .rule-id{font-family:var(--mono);font-size:12px;color:var(--ink);font-weight:600}
+  .issue-msg{color:var(--ink)}
+  .issue-samples{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .issue-samples code{font-family:var(--mono);font-size:11px;background:var(--bg);padding:3px 7px;color:var(--ink);word-break:break-all}
+  .issue-fix{font-size:13px;color:var(--muted)}
+  @media (max-width:840px){.diff-strip,.vp-grid.has-thumb{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top-bar">
+      <div>
+        <p class="kicker">UI-CRAFT v3.0 · REAL BROWSER 14-RULE AUDIT REPORT</p>
+        <h1>前端反 AI 味实机体检报告</h1>
+        <div class="meta">目标：${escHtml(report.target)} · 时间：${escHtml(report.timestamp)}</div>
+      </div>
+      <div class="score-box">
+        <span class="score-num">${report.craftScore}</span>
+        <div>
+          <div class="score-grade">等级 ${escHtml(report.craftGrade)}</div>
+          <div class="score-sub">${report.totalLintIssues} 项告警 · ${report.totalRuntimeErrors} 运行报错</div>
+        </div>
+      </div>
+    </header>
+    ${diffBanner}
+    ${vpSections}
+  </main>
+</body>
+</html>`;
+}
 
 /** Zero-dependency minimal RFC6455 client for Node.js 18/20 (where global WebSocket is absent) */
 class MinimalWS {
@@ -751,6 +922,57 @@ function buildAuditFn(isMobileVp) {
     }
   }
 
+  // 13. aiClicheCopy (AI buzzword & fake vanity metrics detector)
+  const clicheRe = /(?:赋能未来|重塑行业|一站式智能解决方案|开启智能新时代|重新定义未来|数智化转型升级|lorem\\s+ipsum|\\bjohn\\s+doe\\b|\\bjane\\s+doe\\b|10,?000\\+\\s*(?:家|企业|用户|客户|teams?|companies)|99\\.99%\\s*(?:满意度|好评|客户)|trusted\\s+by\\s+10,?000\\+|unleash\\s+the\\s+power\\s+of\\s+ai|next-?gen\\s+ai\\s+platform)/i;
+  const clicheSamples = [];
+  for (const el of document.querySelectorAll('h1, h2, h3, p, span, li, a, button')) {
+    if (!isVisible(el) || el.closest('code, pre, kbd, samp') || !hasDirectText(el)) continue;
+    const direct = (el.textContent || '').trim();
+    if (!direct || direct.length > 180) continue;
+    const m = direct.match(clicheRe);
+    if (m) {
+      clicheSamples.push(desc(el) + ' -> "' + m[0] + '"');
+      if (clicheSamples.length >= 4) break;
+    }
+  }
+  if (clicheSamples.length > 0) {
+    findings.push({ rule: 'aiClicheCopy', severity: 'warn', message: 'Generic AI cliché copy or unverified vanity metric detected', samples: clicheSamples });
+  }
+
+  // 14. aiPurpleGlow (generic AI violet/indigo/magenta gradient backdrops & neon blur orbs)
+  const purpleSamples = [];
+  function hasPurpleRgb(str) {
+    if (!str) return false;
+    const matches = str.match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/g) || [];
+    for (const m of matches) {
+      const nums = m.match(/\\d+/g).map(Number);
+      const [r, g, b] = nums;
+      // Distinct violet/indigo/magenta/purple hue: high blue, noticeably above green, plus visible red channel
+      if (b >= 175 && r >= 88 && (b - g) >= 55 && (r - g) >= 18) return true;
+      // Hot pink/fuchsia neon glow
+      if (r >= 200 && b >= 140 && g <= 110) return true;
+    }
+    return false;
+  }
+  for (const el of document.querySelectorAll('body, main, header, section, div, article')) {
+    if (!isVisible(el)) continue;
+    const r = el.getBoundingClientRect();
+    const inVp = r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+    if (!inVp || r.width < 120 || r.height < 80) continue;
+    const st = getComputedStyle(el);
+    const bgImg = st.backgroundImage || '';
+    const isGrad = /(?:linear|radial|conic)-gradient\\(/i.test(bgImg);
+    const blurMatch = (st.filter || '').match(/blur\\(([\\d.]+)px\\)/i);
+    const isBigBlurOrb = blurMatch && parseFloat(blurMatch[1]) >= 28;
+    if ((isGrad && hasPurpleRgb(bgImg)) || (isBigBlurOrb && (hasPurpleRgb(st.backgroundColor) || hasPurpleRgb(bgImg)))) {
+      purpleSamples.push(desc(el) + (isBigBlurOrb ? ' (neon blur orb)' : ' (violet/magenta gradient)'));
+      if (purpleSamples.length >= 4) break;
+    }
+  }
+  if (purpleSamples.length > 0) {
+    findings.push({ rule: 'aiPurpleGlow', severity: 'warn', message: 'Generic AI purple/magenta gradient or neon glow detected', samples: purpleSamples });
+  }
+
   return findings;
 })(${Boolean(isMobileVp)})`;
 }
@@ -781,6 +1003,7 @@ async function run() {
 
   let proc = null;
   let cdp = null;
+  const shotBase64Map = {};
   const report = {
     target: args.target,
     url,
@@ -788,6 +1011,8 @@ async function run() {
     viewports: {},
     totalLintIssues: 0,
     totalRuntimeErrors: 0,
+    craftScore: 100,
+    craftGrade: 'S',
   };
 
   try {
@@ -858,12 +1083,14 @@ async function run() {
       if (args.waitMs > 0) await new Promise((r) => setTimeout(r, args.waitMs));
 
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      shotBase64Map[size] = shot.data;
       const shotPath = path.join(args.out, `${size}.png`);
       await fs.writeFile(shotPath, Buffer.from(shot.data, 'base64'));
 
       let thumbPath = null;
       if (size === 'desktop') {
         const thumbData = await makeThumb480(cdp, shot.data);
+        shotBase64Map.thumb480 = thumbData;
         thumbPath = path.join(args.out, 'thumb-480.png');
         await fs.writeFile(thumbPath, Buffer.from(thumbData, 'base64'));
       }
@@ -879,6 +1106,9 @@ async function run() {
         expression: buildAuditFn(vp.mobile),
         returnByValue: true,
       });
+      if (auditRes.exceptionDetails) {
+        throw new Error(`DOM audit script failed on ${size}: ${auditRes.exceptionDetails.exception?.description || auditRes.exceptionDetails.text}`);
+      }
       const rawIssues = auditRes.result?.value || [];
       const issues = rawIssues.map((iss) => ({
         ...iss,
@@ -899,8 +1129,15 @@ async function run() {
       report.totalRuntimeErrors += runtimeErrors.length;
     }
 
+    const scored = computeCraftScore(report);
+    report.craftScore = scored.score;
+    report.craftGrade = scored.grade;
+
     if (args.diff) {
       const baseline = JSON.parse(await fs.readFile(args.diff, 'utf8'));
+      const baseScored = typeof baseline.craftScore === 'number'
+        ? { score: baseline.craftScore, grade: baseline.craftGrade || computeCraftScore(baseline).grade }
+        : computeCraftScore(baseline);
       const collectRules = (rep) => {
         const list = [];
         for (const [sz, info] of Object.entries(rep.viewports || {})) {
@@ -914,6 +1151,11 @@ async function run() {
       const baseSet = new Set(baseRules);
       report.diff = {
         baselinePath: args.diff,
+        baselineScore: baseScored.score,
+        baselineGrade: baseScored.grade,
+        currentScore: report.craftScore,
+        currentGrade: report.craftGrade,
+        scoreDelta: report.craftScore - baseScored.score,
         baselineIssues: baseline.totalLintIssues ?? baseRules.length,
         currentIssues: report.totalLintIssues,
         issueDelta: report.totalLintIssues - (baseline.totalLintIssues ?? baseRules.length),
@@ -927,8 +1169,10 @@ async function run() {
 
     const reportPath = path.join(args.out, 'report.json');
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf8');
+    const htmlReportPath = path.join(args.out, 'audit-report.html');
+    await fs.writeFile(htmlReportPath, buildAuditHtml(report, shotBase64Map), 'utf8');
 
-    console.log(`ui-lint completed: ${report.totalLintIssues} lint issue(s), ${report.totalRuntimeErrors} runtime error(s).`);
+    console.log(`ui-lint completed: Score ${report.craftScore}/100 (${report.craftGrade}) | ${report.totalLintIssues} lint issue(s), ${report.totalRuntimeErrors} runtime error(s).`);
     for (const [size, info] of Object.entries(report.viewports)) {
       console.log(`- [${size}] ${info.screenshot} (${info.issues.length} issues)`);
       for (const iss of info.issues) {
@@ -939,11 +1183,13 @@ async function run() {
     if (report.diff) {
       const d = report.diff;
       const sign = d.issueDelta > 0 ? `+${d.issueDelta}` : `${d.issueDelta}`;
-      console.log(`Diff vs baseline: issues ${d.baselineIssues} -> ${d.currentIssues} (${sign}), runtime errors ${d.baselineRuntimeErrors} -> ${d.currentRuntimeErrors}.`);
+      const scoreSign = d.scoreDelta >= 0 ? `+${d.scoreDelta}` : `${d.scoreDelta}`;
+      console.log(`Diff vs baseline: Score ${d.baselineScore} (${d.baselineGrade}) -> ${d.currentScore} (${d.currentGrade}) (${scoreSign}) | issues ${d.baselineIssues} -> ${d.currentIssues} (${sign}), runtime errors ${d.baselineRuntimeErrors} -> ${d.currentRuntimeErrors}.`);
       if (d.resolved.length) console.log(`  Resolved (${d.resolved.length}): ${d.resolved.join(', ')}`);
       if (d.added.length) console.log(`  Added (${d.added.length}): ${d.added.join(', ')}`);
     }
-    console.log(`Report: ${reportPath}`);
+    console.log(`Report JSON: ${reportPath}`);
+    console.log(`Report HTML: ${htmlReportPath}`);
   } finally {
     if (cdp) cdp.close();
     if (proc) {

@@ -1,17 +1,17 @@
 ---
 name: ui-craft
-description: "Frontend optimization, UI/UX design & art-directed landing page skill (v2.0): handles existing codebase UI renovation (L1/L2/L3 de-AI-slop, Design Token source refactor without breaking business logic), 0-to-1 product UI & art-directed landing pages (8 visual worldview anchors, scroll-linked storytelling, 20 interaction motion recipes, usability & anti-slop card patterns, optional 3-direction side-by-side HTML comparison), backed by zero-dependency real-browser 12-rule DOM lint and isolated blind review. 前端优化、界面设计与艺术落地页旗舰 Skill（v2.0）：覆盖存量老项目去 AI 味翻新（L1/L2/L3 分级、从 Design Token 与共享组件源头改造且不破业务逻辑）、0→1 产品后台与艺术落地页设计（8 套具象视觉世界观锚点、滚动叙事节拍、20 款高频物理交互动效、表单浮层状态矩阵与反套娃卡片骨架、按需 3 方向离线同屏对比页），内置零依赖真实浏览器 12 项反 AI 味体检与独立子 Agent 盲审。不用于纯后端接口、纯业务逻辑改动，或改法已完全明确的日常微小改动（如仅改指定文案、调单一已知间距）。"
+description: "Frontend optimization, UI/UX design & art-directed landing page skill (v3.0): handles existing codebase UI renovation (L1/L2/L3 de-AI-slop, Design Token source refactor without breaking business logic), 0-to-1 product UI & art-directed landing pages (8 physical worldview anchors + live Design Token generator exporting CSS/Tailwind v4/DESIGN.md, scroll-linked storytelling, 20 interaction motion recipes, usability & anti-slop card patterns, optional 3-direction side-by-side HTML comparison), backed by zero-dependency real-browser 14-rule DOM lint with 100-point S-D scoring, self-contained HTML audit report, cross-IDE setup script, and isolated blind review. 前端优化、界面设计与艺术落地页旗舰 Skill（v3.0）：覆盖存量老项目去 AI 味翻新（L1/L2/L3 分级、从 Design Token 与共享组件源头改造且不破业务逻辑）、0→1 产品后台与艺术落地页设计（8 套具象物理世界观 + 实时 Token 代码导出、滚动叙事节拍、20 款高频物理交互动效、表单浮层状态矩阵与反套娃卡片骨架、按需 3 方向离线同屏对比页），内置零依赖真实浏览器 14 项反 AI 味体检（100 分 S-D 评级 + 离线可视化 HTML 报告）、全平台一键安装自检脚本与独立子 Agent 盲审。不用于纯后端接口、纯业务逻辑改动，或改法已完全明确的日常微小改动（如仅改指定文案、调单一已知间距）。"
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
   compatibility: "Host-neutral workflow (Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode) with native subagent & Chromium/Edge CDP support. Scripts require Node.js 18+ and local Chrome/Chromium/Edge; zero npm dependencies."
 ---
 
-# ui-craft (`v2.0.0`)
+# ui-craft (`v3.0.0`)
 
 **核心理念：编辑级精度 × 功能克制 × 艺术级辨识度（Editorial Precision × Functional Calm × Art-Directed Identity）。**
-先做减法，再定秩序；不凭“高级/精致/科技感”等空洞形容词做设计，所有判断落到可观测的骨架、世界观材质、字阶、色温与交互闭环上；先过机器 12 项反 AI 味体检，再交独立盲审把关。
+先做减法，再定秩序；不凭“高级/精致/科技感”等空洞形容词做设计，所有判断落到可观测的骨架、世界观材质、字阶、色温与交互闭环上；先过机器 14 项反 AI 味体检（100 分制 + 离线 HTML 报告），再交独立盲审把关。
 
-> **本地路径约定**：下文中 `<skill>` 指本 `SKILL.md` 所在的绝对目录（例如 `~/.agents/skills/ui-craft`、`~/.gemini/config/skills/ui-craft` 或项目内 `.agents/skills/ui-craft`）。
+> **本地路径约定**：下文中 `<skill>` 指本 `SKILL.md` 所在的绝对目录（例如 `~/.agents/skills/ui-craft`、`~/.gemini/config/skills/ui-craft` 或 `~/.claude/skills/ui-craft`）。
 
 ## 1. 渐进式任务路由（读得少，打得准）
 
@@ -39,15 +39,17 @@ metadata:
 
 ## 3. 机器体检 + 视觉核查（交付底线）
 
-完成一批改动后，用零依赖脚本一次性截取桌面（`1440×900`）、手机（`390×844`）、3 秒测试缩略图（`480×300`）并执行 **12 项反 AI 味 DOM/CSS 自动体检**：
+完成一批改动后，用零依赖脚本一次性截取桌面（`1440×900`）、手机（`390×844`）、3 秒测试缩略图（`480×300`）并执行 **14 项反 AI 味 DOM/CSS 自动体检**（自动输出 100 分制 S/A/B/C/D 评级、`report.json` 与单文件离线可视化报告 `audit-report.html`）：
 
 ```bash
 node "<skill>/scripts/ui-lint.mjs" <URL或本地HTML路径> --out <临时输出目录>
-# 存量翻新对比基线并生成改进成绩单：
+# 存量翻新对比基线并生成前后分数跃升成绩单：
 node "<skill>/scripts/ui-lint.mjs" <改造后URL或HTML> --out <临时输出目录> --diff <基线目录>/report.json
+# 首次环境自检 / 全平台自动安装：
+node "<skill>/scripts/setup.mjs" --check
 ```
 
-1. **先清零 `report.json` 里的 `issues`**：涵盖横向溢出、低对比度、`<11px` 小字、中文行高过紧、手机输入框 `<16px`、首屏透明卡死、过度加框/阴影、彩底小图标圆圈堆砌、状态圆点胶囊堆砌、大数字全粗体、正文粗重字重滥用、中文页混入无意义英文整句。确因业务需要保留某项时，在交付说明里写明一句理由。
+1. **先清零 `report.json` 里的 `issues`（目标 100 / S）**：涵盖横向溢出、低对比度、`<11px` 小字、中文行高过紧、手机输入框 `<16px`、首屏透明卡死、过度加框/阴影、彩底小图标圆圈堆砌、状态圆点胶囊堆砌、大数字全粗体、正文粗重字重滥用、中文页混入无意义英文整句、**AI 空洞口号与虚假背书（`aiClicheCopy`）**、**AI 紫蓝粉紫渐变光晕（`aiPurpleGlow`）**。确因业务需要保留某项时，在交付说明里写明一句理由。
 2. **必须亲眼看图**：用看图能力检查生成的 `desktop.png`、`mobile.png` 与 `thumb-480.png`，重点看机器测不出的东西——3 秒内主角是否清楚、构图呼吸感、中英基线与断行孤字、窄屏操作是否被裁切。
 3. **测试产物隔离**：截图与 `report.json` 放系统临时目录或 `.ui-craft/` 下（不要遗留在项目正式源码或 Skill 安装目录里）。
 

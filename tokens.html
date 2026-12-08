@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ui-craft v3.0 · 8 套视觉世界观与实时 Design Token 实验室</title>
+<style>
+  :root{
+    --bg:#f5f6f8;--surface:#ffffff;--muted-bg:#eceff3;--ink:#111827;--muted:#4b5563;
+    --line:rgba(17,24,39,0.10);--accent:#1d4ed8;--accent-hover:#1e40af;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --ease:cubic-bezier(0.22,1,0.36,1);
+    /* Live preview canvas tokens (updated dynamically) */
+    --pv-bg:#0e0c0b;--pv-surface:#181412;--pv-ink:#f4ede6;--pv-muted:#c2b6ac;
+    --pv-line:rgba(244,237,230,0.12);--pv-accent:#c93f1b;--pv-accent-fg:#ffffff;
+    --pv-radius:6px;--pv-pad:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  .header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,0.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .header-in{max-width:1360px;margin:0 auto;padding:8px 24px;min-height:58px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+  .brand-sub{font-weight:400;font-size:13px;color:var(--muted)}
+  .nav-links{display:flex;flex-wrap:wrap;align-items:center;gap:16px;font-size:13px;color:var(--muted)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.active{color:var(--accent);font-weight:600}
+
+  .studio{max-width:1360px;margin:0 auto;padding:22px 24px 48px;display:grid;grid-template-columns:390px minmax(0,1fr);gap:24px;align-items:start}
+
+  /* Left Panel */
+  .panel{background:var(--surface);border-top:2px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:18px}
+  .sec-title{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.03em}
+
+  .anchor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .anchor-btn{appearance:none;display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:12px;cursor:pointer;transition:border-color 140ms var(--ease),background 140ms var(--ease)}
+  .anchor-btn:hover{background:var(--bg)}
+  .anchor-btn.active{border-color:var(--ink);background:var(--bg);font-weight:600}
+  .swatch{width:20px;height:20px;border-radius:3px;flex-shrink:0;position:relative;overflow:hidden;border:1px solid rgba(17,24,39,0.18)}
+  .swatch-dot{position:absolute;right:0;bottom:0;width:9px;height:9px}
+
+  .tweak-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+  .color-wrap{display:flex;align-items:center;gap:8px}
+  .color-pick{width:38px;height:32px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--surface);cursor:pointer}
+  .hex-readout{font-family:var(--mono);font-size:12px;color:var(--ink)}
+  .btn-text{appearance:none;border:0;background:transparent;color:var(--accent);font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit}
+
+  .seg-group{display:grid;grid-template-columns:repeat(3,1fr);background:var(--muted-bg);padding:3px;border-radius:5px;gap:2px}
+  .seg-group.two{grid-template-columns:repeat(2,1fr)}
+  .seg-btn{appearance:none;border:0;background:transparent;color:var(--muted);padding:6px 4px;font-size:12px;font-family:inherit;border-radius:4px;cursor:pointer}
+  .seg-btn.active{background:var(--surface);color:var(--ink);font-weight:600}
+
+  .export-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .exp-tab{appearance:none;border:0;background:transparent;color:var(--muted);font-size:12px;font-family:inherit;padding:5px 8px;border-radius:4px;cursor:pointer}
+  .exp-tab.active{background:var(--ink);color:#ffffff;font-weight:500}
+  .code-out{margin:0;max-height:240px;overflow:auto;background:#111827;color:#e5e7eb;padding:12px;border-radius:5px;font-family:var(--mono);font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .export-actions{display:flex;gap:8px;justify-content:flex-end}
+  .btn-solid,.btn-ghost{appearance:none;font-family:inherit;font-size:13px;font-weight:500;padding:8px 14px;border-radius:5px;cursor:pointer;transition:background 140ms var(--ease)}
+  .btn-solid{border:0;background:var(--accent);color:#ffffff}
+  .btn-solid:hover{background:var(--accent-hover)}
+  .btn-ghost{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+  .btn-ghost:hover{background:var(--muted-bg)}
+
+  /* Right Live Preview Stage */
+  .stage-shell{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .stage-meta{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px}
+  .stage-meta h1{margin:0;font-size:20px;font-weight:600}
+  .stage-meta p{margin:0;font-size:13px;color:var(--muted)}
+
+  .pv-canvas{
+    background:var(--pv-bg);color:var(--pv-ink);border-radius:8px;overflow:hidden;
+    padding:var(--pv-pad);display:flex;flex-direction:column;gap:var(--pv-pad);
+    transition:background 220ms var(--ease),color 220ms var(--ease);
+  }
+  .pv-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--pv-line)}
+  .pv-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+  .pv-mark{width:14px;height:14px;border-radius:2px;background:var(--pv-accent)}
+  .pv-nav{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--pv-muted)}
+  .pv-nav span.is-on{color:var(--pv-ink);font-weight:500}
+  .pv-cta{appearance:none;border:0;background:var(--pv-accent);color:var(--pv-accent-fg);padding:7px 14px;border-radius:var(--pv-radius);font-size:13px;font-weight:500;font-family:inherit;cursor:pointer}
+
+  .pv-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+  .pv-kicker{font-family:var(--mono);font-size:12px;color:var(--pv-muted);margin:0 0 4px}
+  .pv-hero h2{margin:0;font-size:26px;font-weight:500;line-height:1.25;letter-spacing:-0.01em}
+  .pv-hero-desc{margin:6px 0 0;font-size:14px;color:var(--pv-muted);max-width:540px}
+
+  .pv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .pv-kpi{background:var(--pv-surface);padding:14px 16px;border-radius:var(--pv-radius);border-top:2px solid var(--pv-accent)}
+  .pv-kpi-k{font-size:12px;color:var(--pv-muted);margin-bottom:4px}
+  .pv-kpi-v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:400;line-height:1.2}
+  .pv-kpi-sub{font-size:12px;color:var(--pv-muted);margin-top:4px}
+
+  .pv-split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,0.85fr);gap:16px;align-items:start}
+  .pv-block{background:var(--pv-surface);padding:16px;border-radius:var(--pv-radius)}
+  .pv-block-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .pv-block-title{font-size:14px;font-weight:600;margin:0}
+  .pv-block-sub{font-family:var(--mono);font-size:12px;color:var(--pv-muted)}
+
+  .pv-table{width:100%;border-collapse:collapse;font-size:13px}
+  .pv-table th,.pv-table td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--pv-line)}
+  .pv-table th{font-size:12px;font-weight:500;color:var(--pv-muted)}
+  .pv-table tr{cursor:pointer}
+  .pv-table tbody tr:hover{background:rgba(127,127,127,0.08)}
+  .pv-num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  .pv-form{display:flex;flex-direction:column;gap:10px}
+  .pv-field label{display:block;font-size:12px;color:var(--pv-muted);margin-bottom:4px}
+  .pv-field input,.pv-field select{width:100%;padding:8px 10px;border:1px solid var(--pv-line);border-radius:var(--pv-radius);background:var(--pv-bg);color:var(--pv-ink);font-family:inherit;font-size:16px}
+  .pv-form-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+  .pv-hint{font-size:12px;color:var(--pv-muted)}
+
+  .toast{position:fixed;right:22px;bottom:22px;z-index:60;background:var(--ink);color:#ffffff;padding:10px 16px;border-radius:5px;font-size:13px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 150ms var(--ease),transform 150ms var(--ease)}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  @media (max-width:1020px){.studio{grid-template-columns:1fr}.pv-split{grid-template-columns:1fr}}
+  @media (max-width:640px){.header-in,.studio{padding-left:16px;padding-right:16px}.brand-sub{display:none}.pv-kpis{grid-template-columns:1fr}.anchor-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-in">
+      <a class="brand" href="index.html">
+        <span>ui-craft v3.0</span>
+        <span class="brand-sub">视觉世界观与 Design Token 实验室</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="index.html">8 套实机画廊</a>
+        <a href="tokens.html" class="active">实时 Token 实验室</a>
+        <a href="benchmark.html">无 Skill vs ui-craft 实证</a>
+        <a href="motioncraft/index.html">44 款动效台</a>
+        <a href="https://junzixie.github.io/agares-motion-skill/" target="_blank" rel="noopener">视频动效 Studio ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="studio">
+    <aside class="panel" aria-label="世界观与 Token 控制台">
+      <div>
+        <h2 class="sec-title">1. 选择 8 套物理视觉世界观（点击即刻换肤）</h2>
+        <div class="anchor-grid" id="anchor-grid"></div>
+      </div>
+
+      <div>
+        <h2 class="sec-title">2. 工程级参数微调</h2>
+        <div class="tweak-row">
+          <div>
+            <div class="sec-title">强调色覆盖</div>
+            <div class="color-wrap">
+              <input type="color" class="color-pick" id="accent-pick" aria-label="自定义强调色">
+              <span class="hex-readout" id="accent-hex">#C93F1B</span>
+              <button type="button" class="btn-text" id="btn-reset-accent">恢复原色</button>
+            </div>
+          </div>
+          <div>
+            <div class="sec-title">界面密度</div>
+            <div class="seg-group two" id="density-seg">
+              <button type="button" class="seg-btn active" data-pad="18">舒展编辑</button>
+              <button type="button" class="seg-btn" data-pad="12">紧凑工作台</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="sec-title">圆角曲率</div>
+          <div class="seg-group" id="radius-seg">
+            <button type="button" class="seg-btn" data-r="2">锐利 2px</button>
+            <button type="button" class="seg-btn active" data-r="6">克制 6px</button>
+            <button type="button" class="seg-btn" data-r="12">温润 12px</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="sec-title">3. 导出生产级代码与规范</h2>
+        <div class="export-tabs" id="export-tabs" role="tablist">
+          <button type="button" class="exp-tab active" data-fmt="css">tokens.css</button>
+          <button type="button" class="exp-tab" data-fmt="tailwind">Tailwind v4</button>
+          <button type="button" class="exp-tab" data-fmt="design">DESIGN.md + 口令</button>
+        </div>
+        <pre class="code-out" id="code-out"></pre>
+        <div class="export-actions" style="margin-top:10px">
+          <button type="button" class="btn-ghost" id="btn-download">下载文件</button>
+          <button type="button" class="btn-solid" id="btn-copy">一键复制代码</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage-shell" aria-label="真界面实时预览画布">
+      <div class="stage-meta">
+        <h1 id="stage-title">赤陶暗房（Darkroom Film）</h1>
+        <p id="stage-note">暗房安全灯光晕、哑光暗底与高对比赤橙点睛，适合剪辑软件、影像与硬件发布页。</p>
+      </div>
+
+      <div class="pv-canvas" id="pv-canvas">
+        <div class="pv-topbar">
+          <div class="pv-brand">
+            <span class="pv-mark" aria-hidden="true"></span>
+            <span id="pv-app-name">SOLARIS STUDIO</span>
+          </div>
+          <div class="pv-nav">
+            <span class="is-on">发布队列</span>
+            <span>素材资产</span>
+            <span>实机体检</span>
+          </div>
+          <button type="button" class="pv-cta" id="pv-top-btn">新建发布任务</button>
+        </div>
+
+        <div class="pv-hero">
+          <div>
+            <p class="pv-kicker" id="pv-kicker">DARKROOM FILM · 物理材质锚点实时试装</p>
+            <h2>同一套真实业务界面，瞬间切换 8 套不撞脸世界观。</h2>
+            <p class="pv-hero-desc">所有色值均经 WCAG AA 对比度校验，无套娃边框与彩球噪音，直接复制左侧 CSS 或 Tailwind v4 即可进生产项目。</p>
+          </div>
+        </div>
+
+        <div class="pv-kpis">
+          <div class="pv-kpi">
+            <div class="pv-kpi-k">最近 14 项体检得分</div>
+            <div class="pv-kpi-v">100 / S</div>
+            <div class="pv-kpi-sub">桌面与手机双端 0 告警</div>
+          </div>
+          <div class="pv-kpi">
+            <div class="pv-kpi-k">静态构建耗时</div>
+            <div class="pv-kpi-v">1.37 s</div>
+            <div class="pv-kpi-sub">零多余 CSS 框架体积</div>
+          </div>
+          <div class="pv-kpi">
+            <div class="pv-kpi-k">当前已收录发布项</div>
+            <div class="pv-kpi-v" id="pv-count">4 条</div>
+            <div class="pv-kpi-sub">点击右侧表单可实时新增</div>
+          </div>
+        </div>
+
+        <div class="pv-split">
+          <div class="pv-block">
+            <div class="pv-block-head">
+              <h3 class="pv-block-title">实机验收队列</h3>
+              <span class="pv-block-sub">点击行切换状态</span>
+            </div>
+            <table class="pv-table">
+              <thead>
+                <tr><th>项目名称</th><th>体检状态</th><th>耗时</th></tr>
+              </thead>
+              <tbody id="pv-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pv-block">
+            <div class="pv-block-head">
+              <h3 class="pv-block-title">新增验收项（交互实测）</h3>
+              <span class="pv-block-sub">16px 防缩放输入</span>
+            </div>
+            <form class="pv-form" id="pv-form">
+              <div class="pv-field">
+                <label for="pv-input-name">页面或模块名</label>
+                <input id="pv-input-name" type="text" placeholder="例如：独立软件官网首页" required>
+              </div>
+              <div class="pv-field">
+                <label for="pv-input-stage">当前阶段</label>
+                <select id="pv-input-stage">
+                  <option value="已通过 14 项体检">已通过 14 项体检</option>
+                  <option value="待跑基线截图">待跑基线截图</option>
+                  <option value="盲审复核中">盲审复核中</option>
+                </select>
+              </div>
+              <div class="pv-form-foot">
+                <span class="pv-hint">提交即写入左侧列表</span>
+                <button type="submit" class="pv-cta">加入队列</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const WORLDVIEWS = [
+        { id: 'darkroom', name: '1. 赤陶暗房', en: 'Darkroom Film', bg: '#0E0C0B', surface: '#181412', ink: '#F4EDE6', muted: '#C2B6AC', line: 'rgba(244,237,230,0.14)', accent: '#C93F1B', note: '暗房安全灯光晕、哑光暗底与高对比赤橙点睛，适合剪辑软件、影像与硬件发布页。' },
+        { id: 'glacier', name: '2. 极地折射', en: 'Optical Glacier', bg: '#F2F6FA', surface: '#FFFFFF', ink: '#0B1320', muted: '#475569', line: 'rgba(11,19,32,0.10)', accent: '#0369A1', note: '冰川冷白底搭配清晰折射层次与深青蓝，适合空间计算、科学工具与极简效率软件。' },
+        { id: 'moss', name: '3. 潮湿苔藓温室', en: 'Sunlit Conservatory', bg: '#F4F2EC', surface: '#FAF9F5', ink: '#1C241E', muted: '#4A584E', line: 'rgba(28,36,30,0.11)', accent: '#2E5A3C', note: '自然日光纸感与深苔绿，适合生活方式、慢内容、茶饮咖啡与知识花园产品。' },
+        { id: 'ink', name: '4. 宣纸版画', en: 'Ink & Vermilion', bg: '#FAF7F0', surface: '#FFFFFF', ink: '#1C1917', muted: '#57534E', line: 'rgba(28,25,23,0.12)', accent: '#B83823', note: '暖白宣纸底、克制 1px 墨线与朱砂印泥点睛，适合中文出版、东方美学与设计室。' },
+        { id: 'swiss', name: '5. 瑞士印刷海报', en: 'Swiss Editorial Grid', bg: '#F5F6F8', surface: '#FFFFFF', ink: '#0F1115', muted: '#4B5563', line: 'rgba(15,17,21,0.10)', accent: '#1D4ED8', note: '严苛网格、极简纯白画布与克莱因蓝，适合开发者工具、开源官网与数据报告。' },
+        { id: 'instrument', name: '6. 工业仪器台', en: 'Precision Instrument', bg: '#101113', surface: '#181A1E', ink: '#F4F4F5', muted: '#A1A1AA', line: 'rgba(244,244,245,0.12)', accent: '#F59E0B', note: '哑光阳极氧化铝暗面配仪器信号琥珀，适合声卡、CLI、性能监控与硬核工具。' },
+        { id: 'xray', name: '7. 光学暗箱', en: 'X-Ray Blueprint', bg: '#090D14', surface: '#101723', ink: '#E6F1FF', muted: '#94A3B8', line: 'rgba(230,241,255,0.13)', accent: '#38BDF8', note: '深靛黑底配冷冽透视线蓝，适合架构引擎、底层基础设施与硬件拆解页。' },
+        { id: 'cotton', name: '8. 棉纸活版印刷', en: 'Cotton Letterpress', bg: '#F7F4EE', surface: '#FFFFFF', ink: '#23201C', muted: '#5C554C', line: 'rgba(35,32,28,0.12)', accent: '#8C5332', note: '温润棉纸底与焦糖棕压痕边界，适合精品课程、高客单咨询与独立创作者主页。' },
+      ];
+
+      let activeWv = WORLDVIEWS[0];
+      let customAccent = activeWv.accent;
+      let radiusPx = 6;
+      let padPx = 18;
+      let exportFmt = 'css';
+
+      const rows = [
+        { name: 'SaaS 营销页 L2 翻新', status: '已通过 14 项体检', dur: '1.42 s' },
+        { name: '运营工作台去套娃改造', status: '已通过 14 项体检', dur: '1.18 s' },
+        { name: 'Solaris 影像软件发布页', status: '已通过 14 项体检', dur: '1.51 s' },
+        { name: 'MotionCraft 44 款动效台', status: '已通过 14 项体检', dur: '1.37 s' },
+      ];
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function bestTextOn(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        return lum > 0.34 ? '#0F1115' : '#FFFFFF';
+      }
+
+      function buildExportCode() {
+        const w = activeWv;
+        const fg = bestTextOn(customAccent);
+        if (exportFmt === 'css') {
+          return `/* ui-craft v3.0 Design Tokens · ${w.name} (${w.en}) */\n:root {\n  --bg: ${w.bg};\n  --surface: ${w.surface};\n  --ink: ${w.ink};\n  --muted: ${w.muted};\n  --line: ${w.line};\n  --accent: ${customAccent};\n  --accent-fg: ${fg};\n  --radius: ${radiusPx}px;\n  --space-panel: ${padPx}px;\n  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);\n}`;
+        }
+        if (exportFmt === 'tailwind') {
+          return `/* Tailwind CSS v4 @theme · ${w.name} (${w.en}) */\n@import "tailwindcss";\n\n@theme {\n  --color-canvas: ${w.bg};\n  --color-surface: ${w.surface};\n  --color-ink: ${w.ink};\n  --color-muted: ${w.muted};\n  --color-accent: ${customAccent};\n  --color-accent-fg: ${fg};\n  --radius-card: ${radiusPx}px;\n  --spacing-panel: ${padPx}px;\n}`;
+        }
+        return `# DESIGN.md · ${w.name} (${w.en})\n\n- 视觉世界观：${w.name}（${w.note}）\n- 底色 / 表面：${w.bg} / ${w.surface}\n- 主墨 / 次墨：${w.ink} / ${w.muted}\n- 强调色 / 按钮字色：${customAccent} / ${fg}\n- 圆角与密度：圆角 ${radiusPx}px，面板内边距 ${padPx}px\n\n## 直接粘贴给 AI 的 ui-craft v3.0 执行口令\n请使用 ui-craft（v3.0）严格按上述「${w.name}」Design Token 落地本页面：\n1. 零紫蓝渐变、零 4 边套娃框、零装饰圆点，数字列统一 font-weight: 400 + tabular-nums。\n2. 完成后实跑 node scripts/ui-lint.mjs 验证 14 项体检达到 S 级（0 告警、0 运行报错）并生成 audit-report.html。`;
+      }
+
+      function applyTheme() {
+        const w = activeWv;
+        const root = document.documentElement.style;
+        root.setProperty('--pv-bg', w.bg);
+        root.setProperty('--pv-surface', w.surface);
+        root.setProperty('--pv-ink', w.ink);
+        root.setProperty('--pv-muted', w.muted);
+        root.setProperty('--pv-line', w.line);
+        root.setProperty('--pv-accent', customAccent);
+        root.setProperty('--pv-accent-fg', bestTextOn(customAccent));
+        root.setProperty('--pv-radius', `${radiusPx}px`);
+        root.setProperty('--pv-pad', `${padPx}px`);
+
+        document.getElementById('stage-title').textContent = `${w.name.replace(/^\d+\.\s*/, '')}（${w.en}）`;
+        document.getElementById('stage-note').textContent = w.note;
+        document.getElementById('pv-kicker').textContent = `${w.en.toUpperCase()} · 物理材质锚点实时试装`;
+        document.getElementById('accent-pick').value = customAccent;
+        document.getElementById('accent-hex').textContent = customAccent.toUpperCase();
+        document.getElementById('code-out').textContent = buildExportCode();
+      }
+
+      function renderAnchors() {
+        const el = document.getElementById('anchor-grid');
+        el.innerHTML = WORLDVIEWS.map((w) => `
+          <button type="button" class="anchor-btn ${w.id === activeWv.id ? 'active' : ''}" data-id="${w.id}">
+            <span class="swatch" style="background:${w.bg}"><span class="swatch-dot" style="background:${w.accent}"></span></span>
+            <span>${w.name}</span>
+          </button>
+        `).join('');
+        el.querySelectorAll('.anchor-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeWv = WORLDVIEWS.find((x) => x.id === btn.dataset.id) || WORLDVIEWS[0];
+            customAccent = activeWv.accent;
+            renderAnchors();
+            applyTheme();
+          });
+        });
+      }
+
+      function renderRows() {
+        const tb = document.getElementById('pv-tbody');
+        document.getElementById('pv-count').textContent = `${rows.length} 条`;
+        tb.innerHTML = rows.map((r, i) => `
+          <tr data-idx="${i}">
+            <td>${r.name}</td>
+            <td>${r.status}</td>
+            <td class="pv-num">${r.dur}</td>
+          </tr>
+        `).join('');
+        tb.querySelectorAll('tr').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            const idx = Number(tr.dataset.idx);
+            const cycle = ['已通过 14 项体检', '盲审复核中', '待跑基线截图'];
+            rows[idx].status = cycle[(cycle.indexOf(rows[idx].status) + 1) % cycle.length];
+            renderRows();
+          });
+        });
+      }
+
+      document.getElementById('accent-pick').addEventListener('input', (e) => {
+        customAccent = e.target.value;
+        applyTheme();
+      });
+      document.getElementById('btn-reset-accent').addEventListener('click', () => {
+        customAccent = activeWv.accent;
+        applyTheme();
+      });
+      document.querySelectorAll('#radius-seg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          radiusPx = Number(btn.dataset.r);
+          document.querySelectorAll('#radius-seg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          applyTheme();
+        });
+      });
+      document.querySelectorAll('#density-seg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          padPx = Number(btn.dataset.pad);
+          document.querySelectorAll('#density-seg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          applyTheme();
+        });
+      });
+      document.querySelectorAll('#export-tabs .exp-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          exportFmt = btn.dataset.fmt;
+          document.querySelectorAll('#export-tabs .exp-tab').forEach((b) => b.classList.toggle('active', b === btn));
+          applyTheme();
+        });
+      });
+
+      document.getElementById('btn-copy').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(buildExportCode());
+          showToast('已复制生产级 Token 代码');
+        } catch {
+          showToast('请手动选中代码框复制');
+        }
+      });
+      document.getElementById('btn-download').addEventListener('click', () => {
+        const ext = exportFmt === 'design' ? 'DESIGN.md' : (exportFmt === 'tailwind' ? 'theme.css' : 'tokens.css');
+        const blob = new Blob([buildExportCode()], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${activeWv.id}-${ext}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast(`已下载 ${activeWv.id}-${ext}`);
+      });
+
+      document.getElementById('pv-top-btn').addEventListener('click', () => {
+        document.getElementById('pv-input-name').focus();
+      });
+      document.getElementById('pv-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById('pv-input-name');
+        const stEl = document.getElementById('pv-input-stage');
+        const name = nameEl.value.trim();
+        if (!name) return;
+        rows.unshift({ name, status: stEl.value, dur: '1.25 s' });
+        nameEl.value = '';
+        renderRows();
+        showToast(`已加入验收队列：${name}`);
+      });
+
+      renderAnchors();
+      renderRows();
+      applyTheme();
+    })();
+  </script>
+</body>
+</html>
