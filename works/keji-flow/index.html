@@ -1,0 +1,1701 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>刻迹 Kéjì Flow · 确定性发布与亚秒回滚编排台</title>
+<style>
+  :root {
+    --hero-bg: #0b1838;
+    --hero-surface: #10214a;
+    --hero-deep: #071026;
+    --hero-ink: #f4f3ee;
+    --hero-muted: #b7c4e0;
+    --hero-rail: rgba(244, 243, 238, 0.16);
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface-sub: #efede7;
+    --ink: #141518;
+    --muted: #4b505c;
+    --line: #dedbd3;
+    --accent: #1d4ed8;
+    --accent-bright: #3b82f6;
+    --ok: #15803d;
+    --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button, input { font-family: inherit; }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .hero :focus-visible,
+  .closing :focus-visible {
+    outline-color: #f4f3ee;
+  }
+
+  /* Continuous architectural guide rails — shared max-width & horizontal padding across ALL sections */
+  .frame {
+    position: relative;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+  .frame::before,
+  .frame::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    pointer-events: none;
+  }
+  .frame::before { left: 24px; }
+  .frame::after { right: 24px; }
+
+  .hero .frame::before,
+  .hero .frame::after,
+  .closing .frame::before,
+  .closing .frame::after,
+  .site-footer .frame::before,
+  .site-footer .frame::after { background: var(--hero-rail); }
+  .light-band .frame::before,
+  .light-band .frame::after { background: var(--line); }
+
+  /* ================= ACT 1: ARCHITECTURAL HERO ================= */
+  .hero {
+    position: relative;
+    background: var(--hero-bg);
+    color: var(--hero-ink);
+    overflow: hidden;
+  }
+  .hero-layer {
+    position: relative;
+    z-index: 2;
+    min-height: 900px;
+    display: flex;
+    flex-direction: column;
+  }
+  .hero-main {
+    flex: 1;
+    width: 100%;
+  }
+
+  /* Halftone canvas backdrop */
+  #halftone-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .nav-bar {
+    border-bottom: 1px solid var(--hero-rail);
+  }
+  .nav-inner {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    flex-shrink: 0;
+  }
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    background: var(--hero-ink);
+    color: var(--hero-bg);
+    border-radius: 3px;
+  }
+  .brand-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--hero-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: 14px;
+    color: var(--hero-muted);
+  }
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    transition: color 160ms var(--ease);
+  }
+  .nav-links a:hover { color: var(--hero-ink); }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 18px;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 140ms var(--ease), background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-paper {
+    background: var(--hero-ink);
+    color: var(--hero-bg);
+  }
+  .btn-paper:hover { background: #ffffff; transform: translateY(-1px); }
+  .btn-outline-light {
+    background: transparent;
+    color: var(--hero-ink);
+    border-color: rgba(244, 243, 238, 0.36);
+  }
+  .btn-outline-light:hover { border-color: var(--hero-ink); background: rgba(244, 243, 238, 0.08); }
+  .btn-nav-quiet {
+    min-height: 38px;
+    padding: 0 14px;
+    background: transparent;
+    color: var(--hero-ink);
+    border-color: rgba(244, 243, 238, 0.34);
+    font-size: 13px;
+  }
+  .btn-nav-quiet:hover { border-color: var(--hero-ink); background: rgba(244, 243, 238, 0.08); }
+  .btn-accent {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .btn-accent:hover { background: #2563eb; transform: translateY(-1px); }
+
+  /* Mobile quick nav row (hidden on desktop) */
+  .mobile-nav-strip {
+    display: none;
+    border-bottom: 1px solid var(--hero-rail);
+  }
+  .mobile-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 40px;
+    font-size: 13px;
+    color: var(--hero-muted);
+  }
+  .mobile-nav-row a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  /* Architectural spec strip */
+  .info-strip {
+    border-bottom: 1px solid var(--hero-rail);
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .info-cell {
+    padding: 12px 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--hero-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-right: 1px solid var(--hero-rail);
+  }
+  .info-cell:first-child { padding-left: 0; }
+  .info-cell:last-child { border-right: 0; padding-right: 0; }
+  .info-val {
+    color: var(--hero-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Hero main split — NOTE: only vertical padding so .frame horizontal rails stay 100% aligned */
+  .hero-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: 44px;
+    align-items: center;
+    padding-top: 76px;
+    padding-bottom: 92px;
+  }
+  .hero-kicker {
+    margin: 0 0 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--hero-muted);
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0 0 22px;
+    font-size: clamp(31px, 3.75vw, 49px);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--hero-ink);
+  }
+  .hero-lead {
+    margin: 0 0 32px;
+    max-width: 44ch;
+    font-size: 16px;
+    line-height: 1.72;
+    color: var(--hero-muted);
+  }
+  .hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .hero-footnote {
+    margin: 22px 0 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #c8d3ea;
+  }
+
+  /* Living Hero Stage + Signature Precision Release Ruler */
+  .stage-shell {
+    background: var(--hero-surface);
+    border: 1px solid rgba(244, 243, 238, 0.22);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(244, 243, 238, 0.14);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--hero-muted);
+  }
+  /* Underline tabs so they never compete with the primary paper CTA */
+  .stage-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(244, 243, 238, 0.14);
+    background: rgba(7, 15, 36, 0.5);
+  }
+  .stage-tab {
+    flex: 1;
+    min-height: 42px;
+    padding: 0 10px;
+    background: transparent;
+    color: var(--hero-muted);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 160ms var(--ease), border-color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .stage-tab:hover { color: var(--hero-ink); }
+  .stage-tab[aria-selected="true"] {
+    color: var(--hero-ink);
+    border-bottom-color: var(--accent-bright);
+    background: rgba(59, 130, 246, 0.12);
+    font-weight: 500;
+  }
+
+  /* Signature brand motif: calibrated millisecond release ruler */
+  .ruler-strip {
+    position: relative;
+    padding: 14px 16px 12px;
+    background: var(--hero-deep);
+    border-bottom: 1px solid rgba(244, 243, 238, 0.12);
+  }
+  .ruler-ticks {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 18px;
+    margin-bottom: 6px;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgba(244, 243, 238, 0.22) 0 1px,
+      transparent 1px 12px
+    );
+    border-bottom: 1px solid rgba(244, 243, 238, 0.26);
+    position: relative;
+  }
+  .ruler-pointer {
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    width: 2px;
+    height: 22px;
+    background: var(--accent-bright);
+    transform: translateX(-50%);
+    transition: left 320ms var(--ease);
+  }
+  .ruler-pointer::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: -3px;
+    width: 8px;
+    height: 8px;
+    background: var(--hero-ink);
+    border-radius: 1px;
+  }
+  .ruler-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--hero-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage-body {
+    padding: 16px;
+  }
+  .pipe-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .pipe-node {
+    padding: 11px 12px;
+    background: rgba(8, 18, 44, 0.72);
+    border-top: 2px solid rgba(244, 243, 238, 0.2);
+    transition: border-color 220ms var(--ease), background-color 220ms var(--ease);
+  }
+  .pipe-node.done { border-top-color: #60a5fa; }
+  .pipe-node.active {
+    border-top-color: #f4f3ee;
+    background: rgba(29, 78, 216, 0.28);
+  }
+  .pipe-idx {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--hero-muted);
+    margin-bottom: 3px;
+  }
+  .pipe-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--hero-ink);
+    margin-bottom: 3px;
+  }
+  .pipe-stat {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--hero-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stage-log {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    background: var(--hero-deep);
+    border-left: 2px solid var(--accent-bright);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.65;
+    color: #dbe6ff;
+    min-height: 84px;
+    overflow-x: auto;
+  }
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .stage-metrics {
+    display: flex;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--hero-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stage-metrics strong {
+    color: var(--hero-ink);
+    font-weight: 500;
+  }
+  .btn-stage-run {
+    min-height: 38px;
+    padding: 0 14px;
+    background: var(--accent);
+    color: #ffffff;
+    border: 0;
+    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn-stage-run:hover { background: #2563eb; }
+  .btn-stage-run:active { transform: scale(0.97); }
+
+  /* ================= ACT 2: CORE CAPABILITIES ================= */
+  .light-band {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .section {
+    padding: 88px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: end;
+    margin-bottom: 44px;
+  }
+  .sec-kicker {
+    margin: 0 0 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(26px, 3.1vw, 40px);
+    font-weight: 500;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+  }
+  .sec-lead {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.72;
+    max-width: 48ch;
+  }
+
+  /* Flush-top capability cards: zero nested double-box clutter */
+  .living-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .living-card {
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-top: 2px solid var(--ink);
+  }
+  .living-stage {
+    position: relative;
+    background: var(--surface-sub);
+    padding: 22px 24px;
+    min-height: 224px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .living-meta {
+    padding: 20px 24px 24px;
+  }
+  .living-meta h3 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .living-meta p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.68;
+  }
+
+  /* Card 1: Pre-flight Gate Checks + Live Auto Script */
+  .gate-panel {
+    position: relative;
+  }
+  .mock-prompt-box {
+    padding: 10px 12px;
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 14px;
+    background: var(--accent);
+    vertical-align: -2px;
+    margin-left: 2px;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .gate-checks {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .gate-checks li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--ink);
+  }
+  .gate-status { color: var(--ok); }
+  .mock-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mock-result {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    transition: color 180ms var(--ease);
+  }
+  .mock-result.pass { color: var(--ok); }
+  .mock-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--ink);
+    color: #ffffff;
+    border: 0;
+    border-radius: 3px;
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), transform 120ms var(--ease);
+  }
+  .mock-btn.pressed {
+    background: var(--accent);
+    transform: scale(0.95);
+  }
+  .sim-cursor {
+    position: absolute;
+    right: 22px;
+    bottom: 6px;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transform: translate3d(38px, -32px, 0);
+    opacity: 0;
+    transition: transform 620ms var(--ease), opacity 220ms var(--ease);
+  }
+  .sim-cursor.arrive {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  .sim-cursor-tag {
+    background: var(--accent);
+    color: #ffffff;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+
+  /* Card 2: Interactive Permission Matrix (hairline separated rows, no double card boxing) */
+  .perm-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .perm-row {
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .perm-row:first-child { padding-top: 0; }
+  .perm-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .perm-who {
+    display: flex;
+    flex-direction: column;
+  }
+  .perm-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .perm-mail { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .perm-toggle {
+    min-height: 36px;
+    min-width: 84px;
+    padding: 0 12px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 0;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .perm-toggle[data-role="发布权限"] {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  /* Card 3: Sub-second Rollback Drill Chart with calibrated y-axis guideline */
+  .chart-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .chart-big {
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .chart-sub {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .bar-stage {
+    position: relative;
+  }
+  .bar-ref-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2px;
+    border-top: 1px dashed #b9b4a8;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    padding-top: 2px;
+    pointer-events: none;
+  }
+  .bar-track {
+    height: 124px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+    padding-top: 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar-fill {
+    width: 100%;
+    max-width: 28px;
+    background: #c5c0b6;
+    transition: height 520ms var(--ease);
+  }
+  .bar-fill.peak { background: var(--accent); }
+  .bar-lbl {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  /* Card 4: Regional Canary Allocation (wide 98px label column, clear color legend) */
+  .canary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .canary-val {
+    color: var(--accent);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .canary-slider {
+    width: 100%;
+    height: 36px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .region-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .region-row {
+    display: grid;
+    grid-template-columns: 98px minmax(0, 1fr) 46px;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .region-bar {
+    height: 8px;
+    background: #dcd8cf;
+    overflow: hidden;
+  }
+  .region-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transition: width 180ms var(--ease);
+  }
+  .region-row.primary .region-bar > i { background: var(--accent); }
+  .canary-note {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ================= ACT 3: WORKFLOW & SPEC LEDGER ================= */
+  .sticky-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 48px;
+    align-items: start;
+  }
+  .sticky-left {
+    position: sticky;
+    top: 84px;
+  }
+  .step-nav {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .step-nav li {
+    position: relative;
+    padding: 12px 14px 12px 20px;
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease);
+  }
+  .step-nav li::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 50%;
+    width: 8px;
+    height: 1px;
+    background: var(--line);
+  }
+  .step-nav li.is-active {
+    border-left-color: var(--accent);
+    color: var(--ink);
+    background: var(--surface);
+    font-weight: 500;
+  }
+  .step-nav li.is-active::before {
+    width: 12px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .step-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .step-card {
+    background: var(--surface);
+    padding: 28px;
+    border-left: 3px solid var(--hero-bg);
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .step-card h3 {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .step-card p {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  /* Unified dark blueprint terminal token matching hero */
+  .code-slice {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--hero-bg);
+    color: #e6eeff;
+    border-left: 2px solid var(--accent-bright);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+
+  /* Precision Frameless Spec Ledger */
+  .ledger {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+  .ledger th,
+  .ledger td {
+    text-align: left;
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    vertical-align: middle;
+  }
+  .ledger th {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .ledger td.num {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* ================= ACT 4: CLOSING CTA & FOOTER ================= */
+  .closing {
+    padding: 84px 0 72px;
+    background: var(--hero-bg);
+    color: var(--hero-ink);
+  }
+  .closing-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 36px;
+    align-items: end;
+  }
+  .closing h2 { color: var(--hero-ink); margin-bottom: 14px; }
+  .closing p { margin: 0; color: var(--hero-muted); max-width: 46ch; }
+  .install-box {
+    background: var(--hero-surface);
+    padding: 14px 16px;
+    border: 1px solid rgba(244, 243, 238, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .install-box code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--hero-ink);
+    word-break: break-all;
+  }
+  .site-footer {
+    background: var(--hero-deep);
+    color: var(--hero-muted);
+    border-top: 1px solid var(--hero-rail);
+    padding: 28px 0;
+    font-size: 13px;
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .footer-links {
+    display: flex;
+    gap: 22px;
+  }
+  .footer-links a:hover { color: var(--hero-ink); }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 960px) {
+    .hero-layer { min-height: auto; }
+    .frame { padding-left: 24px; padding-right: 24px; }
+    .frame::before { left: 10px; }
+    .frame::after { right: 10px; }
+    .nav-links { display: none; }
+    .mobile-nav-strip { display: block; }
+    .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .info-cell { padding: 9px 12px; border-right: 1px solid var(--hero-rail); }
+    .info-cell:first-child { padding-left: 0; }
+    .info-cell:nth-child(2) { border-right: 0; padding-right: 0; }
+    .info-cell:nth-child(3) { display: none; }
+    .hero-main,
+    .sec-head,
+    .living-grid,
+    .sticky-wrap,
+    .closing-grid { grid-template-columns: 1fr; gap: 24px; }
+    .hero-main { padding-top: 32px; padding-bottom: 44px; }
+    .sticky-left { position: static; }
+    .section { padding: 60px 0; }
+  }
+  @media (max-width: 560px) {
+    .frame { padding-left: 20px; padding-right: 20px; }
+    .frame::before, .frame::after { display: none; }
+    h1 { font-size: 31px; line-height: 1.16; }
+    .hero-kicker { font-size: 11px; margin-bottom: 12px; }
+    .hero-lead { font-size: 14px; margin-bottom: 20px; }
+    .hero-footnote { margin-top: 14px; }
+    .pipe-steps { grid-template-columns: 1fr; }
+    .brand-tag { display: none; }
+    .hero-cta-row .btn { width: 100%; }
+    .install-box { flex-direction: column; align-items: stretch; }
+    .install-box .btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .caret { animation: none; }
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+  <!-- ACT 1: ARCHITECTURAL HERO + HALFTONE FIELD + RELEASE RULER SANDBOX -->
+  <section class="hero" id="top">
+    <canvas id="halftone-canvas" aria-hidden="true"></canvas>
+    <div class="hero-layer">
+      <header class="nav-bar">
+        <div class="frame nav-inner">
+          <a class="brand" href="#top">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="2" width="5" height="12" fill="currentColor"/>
+                <rect x="9" y="2" width="5" height="5" fill="#1d4ed8"/>
+                <rect x="9" y="9" width="5" height="5" fill="currentColor"/>
+              </svg>
+            </span>
+            <span>刻迹 Kéjì</span>
+            <span class="brand-tag">FLOW v2.4</span>
+          </a>
+          <nav class="nav-links" aria-label="主导航">
+            <a href="#capabilities">核心能力</a>
+            <a href="#workflow">三步交付流</a>
+            <a href="#specs">工程规格</a>
+          </nav>
+          <div class="nav-actions">
+            <a class="btn btn-nav-quiet" href="#install">获取 CLI</a>
+          </div>
+        </div>
+      </header>
+
+      <nav class="mobile-nav-strip" aria-label="移动端快捷导航">
+        <div class="frame mobile-nav-row">
+          <a href="#capabilities">核心能力</a>
+          <a href="#workflow">三步交付流</a>
+          <a href="#specs">工程规格</a>
+        </div>
+      </nav>
+
+      <div class="info-strip">
+        <div class="frame info-grid">
+          <div class="info-cell">
+            <span>边缘冷启切换</span>
+            <span class="info-val">14.2 ms</span>
+          </div>
+          <div class="info-cell">
+            <span>亚秒回滚中位值</span>
+            <span class="info-val">0.68 s</span>
+          </div>
+          <div class="info-cell">
+            <span>开源内核与协议</span>
+            <span class="info-val">MIT · 零驻留代理</span>
+          </div>
+        </div>
+      </div>
+
+      <main class="frame hero-main">
+        <div>
+          <p class="hero-kicker">KEJI FLOW · DETERMINISTIC RELEASE CLI</p>
+          <h1>把每一次上线，<br>锁进可回放的工程刻度。</h1>
+          <p class="hero-lead">将静态变更审计、金丝雀自动切流与亚秒级原子回滚压进同一条命令行流水线，上线前直接预演真实节点流量。</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-paper" href="#install">安装本地 CLI</a>
+            <a class="btn btn-outline-light" href="#capabilities">浏览核心能力</a>
+          </div>
+          <p class="hero-footnote">支持 Node.js 18+ / Docker / Kubernetes · 已通过 340 次演练校准</p>
+        </div>
+
+        <!-- Living Hero Stage with Signature Release Ruler -->
+        <div class="stage-shell" aria-label="发布编排交互预演台">
+          <div class="stage-top">
+            <span>KEJI-RULER · LIVE</span>
+            <span id="stage-clock">02/03 · 15% 切流</span>
+          </div>
+          <div class="stage-tabs" role="tablist" aria-label="切换演练剧本">
+            <button class="stage-tab" type="button" role="tab" aria-selected="true" data-scenario="canary">灰度发布</button>
+            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-scenario="rollback">原子回滚</button>
+            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-scenario="audit">变更审计</button>
+          </div>
+          <div class="ruler-strip" aria-hidden="true">
+            <div class="ruler-ticks">
+              <span class="ruler-pointer" id="ruler-pointer" style="left:50%"></span>
+            </div>
+            <div class="ruler-labels">
+              <span>000 ms · CHECK</span>
+              <span id="ruler-mid">240 ms · SHIFT</span>
+              <span id="ruler-end">680 ms · SEAL</span>
+            </div>
+          </div>
+          <div class="stage-body">
+            <div class="pipe-steps" id="pipe-steps">
+              <div class="pipe-node done" data-step="0">
+                <div class="pipe-idx">01 / CHECK</div>
+                <div class="pipe-name">静态依赖校验</div>
+                <div class="pipe-stat">240 ms</div>
+              </div>
+              <div class="pipe-node active" data-step="1">
+                <div class="pipe-idx">02 / SHIFT</div>
+                <div class="pipe-name">15% 灰度切流</div>
+                <div class="pipe-stat">P99 18.4 ms</div>
+              </div>
+              <div class="pipe-node" data-step="2">
+                <div class="pipe-idx">03 / SEAL</div>
+                <div class="pipe-name">全量签发快照</div>
+                <div class="pipe-stat">待执行</div>
+              </div>
+            </div>
+            <pre class="stage-log" id="stage-log" aria-live="polite">$ keji deploy --canary 15% --region sin,tyo
+[01] 静态路由与环境变量核对通过 (0 冲突)
+[02] 灰度权重 15% 已生效 · 错误率 0.00% · P99 18.4ms</pre>
+            <div class="stage-foot">
+              <div class="stage-metrics">
+                <span>P99 <strong id="m-p99">18.4ms</strong></span>
+                <span>错误率 <strong id="m-err">0.00%</strong></span>
+              </div>
+              <button class="btn-stage-run" type="button" id="btn-run-stage">推进下一刻度</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ACT 2: FOUR INTERACTIVE CAPABILITY MODULES -->
+  <div class="light-band">
+    <section class="section" id="capabilities">
+      <div class="frame">
+        <div class="sec-head">
+          <div>
+            <p class="sec-kicker">01 / CORE CAPABILITIES</p>
+            <h2>从发版前门禁到跨区切流，<br>每项控制均可直接预演。</h2>
+          </div>
+          <p class="sec-lead">面向工程团队的四项高频发布能力：合并前自动拦截高危配置、双人审批隔离权限、亚秒级指针回滚与分区域渐进放量。</p>
+        </div>
+
+        <div class="living-grid">
+          <!-- Card 1: Pre-flight Gate + Auto Verification Script -->
+          <article class="living-card" id="card-agent">
+            <div class="living-stage">
+              <div class="gate-panel">
+                <div class="mock-prompt-box" id="auto-prompt">keji verify --diff main --strict<span class="caret" aria-hidden="true"></span></div>
+                <ul class="gate-checks">
+                  <li><span>env-schema 密钥与变量检查</span><span class="gate-status">0 冲突</span></li>
+                  <li><span>routes 生产路由覆写校验</span><span class="gate-status">通过</span></li>
+                </ul>
+                <div class="mock-action-row">
+                  <span class="mock-result" id="auto-result">门禁校验就绪，支持随时重播</span>
+                  <button class="mock-btn" type="button" id="btn-replay-auto">执行校验</button>
+                </div>
+                <div class="sim-cursor" id="sim-cursor" aria-hidden="true">
+                  <svg width="14" height="18" viewBox="0 0 14 18" fill="none">
+                    <path d="M1 1L13 9.5L7.6 10.6L5.2 16.5L1 1Z" fill="#141518" stroke="#ffffff" stroke-width="1.2"/>
+                  </svg>
+                  <span class="sim-cursor-tag">CI 代理</span>
+                </div>
+              </div>
+            </div>
+            <div class="living-meta">
+              <h3>上线前门禁自动预检</h3>
+              <p>合并分支前自动核对环境变量、端口暴露与构建产物体积，拦截高危配置后再放行到预发集群。</p>
+            </div>
+          </article>
+
+          <!-- Card 2: Interactive Permission Matrix -->
+          <article class="living-card">
+            <div class="living-stage">
+              <div class="perm-list" id="perm-list">
+                <div class="perm-row">
+                  <div class="perm-who">
+                    <span class="perm-name">林知远 · 发布负责人</span>
+                    <span class="perm-mail">lin.zhiyuan@keji.dev</span>
+                  </div>
+                  <button class="perm-toggle" type="button" data-role="发布权限">发布权限</button>
+                </div>
+                <div class="perm-row">
+                  <div class="perm-who">
+                    <span class="perm-name">苏念安 · 安全审计</span>
+                    <span class="perm-mail">su.nianan@keji.dev</span>
+                  </div>
+                  <button class="perm-toggle" type="button" data-role="审核权限">审核权限</button>
+                </div>
+                <div class="perm-row">
+                  <div class="perm-who">
+                    <span class="perm-name">陈墨 · 值班工程师</span>
+                    <span class="perm-mail">chen.mo@keji.dev</span>
+                  </div>
+                  <button class="perm-toggle" type="button" data-role="只读观测">只读观测</button>
+                </div>
+              </div>
+            </div>
+            <div class="living-meta">
+              <h3>按环境隔离的发布审批矩阵</h3>
+              <p>点击右侧角色即可切换成员权限。生产集群默认要求双人核准，避免单人误敲命令覆盖线上节点。</p>
+            </div>
+          </article>
+
+          <!-- Card 3: Sub-second Rollback Drill Benchmark -->
+          <article class="living-card" id="card-chart">
+            <div class="living-stage">
+              <div class="chart-head">
+                <span class="chart-big" id="rollback-num">0.68 s</span>
+                <span class="chart-sub">近 7 轮演练指针切换耗时</span>
+              </div>
+              <div class="bar-stage">
+                <div class="bar-ref-line">1.00 s 红线</div>
+                <div class="bar-track" aria-label="近 7 轮演练回滚耗时柱状图">
+                  <div class="bar-col"><div class="bar-fill" style="height:82%"></div><span class="bar-lbl">v2.1</span></div>
+                  <div class="bar-col"><div class="bar-fill" style="height:74%"></div><span class="bar-lbl">v2.2</span></div>
+                  <div class="bar-col"><div class="bar-fill" style="height:78%"></div><span class="bar-lbl">v2.3</span></div>
+                  <div class="bar-col"><div class="bar-fill" style="height:66%"></div><span class="bar-lbl">v2.4</span></div>
+                  <div class="bar-col"><div class="bar-fill" style="height:60%"></div><span class="bar-lbl">v2.5</span></div>
+                  <div class="bar-col"><div class="bar-fill" style="height:56%"></div><span class="bar-lbl">v2.6</span></div>
+                  <div class="bar-col"><div class="bar-fill peak" style="height:48%"></div><span class="bar-lbl">v2.7</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="living-meta">
+              <h3>亚秒级指针切换与全链路回滚</h3>
+              <p>历史版本保留不可变热快照，异常告警触发时仅切路由指针，680 毫秒内回退完毕且无需重建镜像。</p>
+            </div>
+          </article>
+
+          <!-- Card 4: Regional Canary Traffic Allocation -->
+          <article class="living-card">
+            <div class="living-stage">
+              <div class="canary-head">
+                <label for="canary-range">首放主区灰度上限（拖动调参）</label>
+                <span class="canary-val" id="canary-readout">30%</span>
+              </div>
+              <input class="canary-slider" id="canary-range" type="range" min="10" max="100" step="5" value="30">
+              <div class="region-rows">
+                <div class="region-row primary">
+                  <span>东京 TYO</span>
+                  <div class="region-bar"><i id="bar-tyo" style="width:30%"></i></div>
+                  <span id="val-tyo">30%</span>
+                </div>
+                <div class="region-row">
+                  <span>新加坡 SIN</span>
+                  <div class="region-bar"><i id="bar-sin" style="width:24%"></i></div>
+                  <span id="val-sin">24%</span>
+                </div>
+                <div class="region-row">
+                  <span>法兰克福 FRA</span>
+                  <div class="region-bar"><i id="bar-fra" style="width:18%"></i></div>
+                  <span id="val-fra">18%</span>
+                </div>
+              </div>
+              <p class="canary-note">蓝条为首放主区（1.0×），黑条为跟随大区（0.8× / 0.6× 阶梯跟进）</p>
+            </div>
+            <div class="living-meta">
+              <h3>分区域渐进切流控制</h3>
+              <p>边缘节点按延迟与错包率自动加权跟随，拖动滑块即可直观预演三大核心区域的阶梯放量比例。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 3: STICKY WORKFLOW & PRECISION SPEC LEDGER -->
+    <section class="section" id="workflow">
+      <div class="frame sticky-wrap">
+        <div class="sticky-left">
+          <p class="sec-kicker">02 / RELEASE WORKFLOW</p>
+          <h2>三段确定性闭环，<br>告别黑盒祈祷式发版。</h2>
+          <p class="sec-lead">三个阶段按严格顺序推进，每一步均生成可归档的本地校验回执，方便随时回溯任意一次发版现场。</p>
+          <ol class="step-nav" id="step-nav">
+            <li class="is-active" data-target="wf-1">01 · 变更清单静态核验</li>
+            <li data-target="wf-2">02 · 边缘金丝雀自动观测</li>
+            <li data-target="wf-3">03 · 异常熔断与快照归档</li>
+          </ol>
+        </div>
+
+        <div class="step-cards">
+          <article class="step-card" id="wf-1" data-step-index="0">
+            <div class="step-num">STEP 01 · PRE-FLIGHT</div>
+            <h3>变更清单静态核验</h3>
+            <p>自动比对目标分支与线上运行指纹，标记新增敏感变量、路由覆写与超出预算的单文件构建产物。</p>
+            <pre class="code-slice">$ keji diff --env prod
+  routes changed : 2 (/api/webhooks, /pricing)
+  secret leaks   : 0
+  bundle delta   : +14.6 KB gzip (within 40 KB budget)</pre>
+          </article>
+
+          <article class="step-card" id="wf-2" data-step-index="1">
+            <div class="step-num">STEP 02 · CANARY OBSERVATION</div>
+            <h3>边缘金丝雀自动观测</h3>
+            <p>按 5% → 25% → 100% 三档阶梯放量，每档持续采样 90 秒真实错误率与边缘节点 P99 响应时间。</p>
+            <pre class="code-slice">$ keji watch --window 90s --max-p99 45ms
+  slice 25% | req 14,820 | 5xx 0.00% | p99 18.4ms -> OK</pre>
+          </article>
+
+          <article class="step-card" id="wf-3" data-step-index="2">
+            <div class="step-num">STEP 03 · ATOMIC SNAPSHOT</div>
+            <h3>异常熔断与快照归档</h3>
+            <p>一旦连续两次采样超出安全阈值，自动将流量切回上一稳定快照并落盘完整故障诊断报告。</p>
+            <pre class="code-slice">$ keji rollback --last-good
+  pointer switched -> sha256:9f4a21c (completed in 0.62s)</pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="specs">
+      <div class="frame">
+        <div class="sec-head">
+          <div>
+            <p class="sec-kicker">03 / MEASURED SPECIFICATIONS</p>
+            <h2>公开可复测的工程规格</h2>
+          </div>
+          <p class="sec-lead">以下基准数据均采集自 Linux x64 四核容器集群实跑记录，支持使用内置命令一键复测。</p>
+        </div>
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th>能力维度</th>
+              <th>实测指标</th>
+              <th>工程说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CLI 二进制体积</td>
+              <td class="num">4.8 MB</td>
+              <td>单文件分发，零运行时第三方守护进程依赖</td>
+            </tr>
+            <tr>
+              <td>配置静态门禁耗时</td>
+              <td class="num">240 ms</td>
+              <td>并行扫描路由表、环境变量模板与构建产物上限</td>
+            </tr>
+            <tr>
+              <td>原子回滚中位耗时</td>
+              <td class="num">0.68 s</td>
+              <td>基于不可变热快照指针切换，无需重建容器镜像</td>
+            </tr>
+            <tr>
+              <td>授权与兼容协议</td>
+              <td class="num">MIT</td>
+              <td>支持 GitHub Actions、GitLab CI 与本地终端直跑</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ACT 4: CLOSING CTA & MINIMAL FOOTER -->
+  <section class="closing" id="install">
+    <div class="frame closing-grid">
+      <div>
+        <p class="hero-kicker">GET STARTED IN 30 SECONDS</p>
+        <h2>从下一次上线开始，<br>给团队一条稳妥的发布退路。</h2>
+        <p>本地安装零账号绑定，先用只读模式跑通现有仓库的变更预检，再决定是否接入自动切流。</p>
+      </div>
+      <div>
+        <div class="install-box">
+          <code id="install-cmd">npx @keji-flow/cli init --dry-run</code>
+          <button class="btn btn-accent" type="button" id="btn-copy-cmd">复制命令</button>
+        </div>
+        <div class="hero-cta-row">
+          <a class="btn btn-outline-light" href="#top">回到首屏演练台</a>
+          <a class="btn btn-outline-light" href="#specs">查看工程规格</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="frame footer-inner">
+      <span>刻迹 Kéjì Flow · MIT Open Source Release Orchestrator</span>
+      <div class="footer-links">
+        <a href="#capabilities">核心能力</a>
+        <a href="#workflow">三步交付流</a>
+        <a href="#specs">工程规格</a>
+      </div>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1. Lightweight 45-degree Halftone Dot Canvas (DPR <= 2 + offscreen/hidden pause) */
+  const canvas = document.getElementById('halftone-canvas');
+  const heroEl = document.getElementById('top');
+  if (canvas && heroEl) {
+    const ctx = canvas.getContext('2d');
+    let rafId = 0;
+    let running = false;
+    let w = 0, h = 0, dpr = 1;
+
+    function resize() {
+      const r = heroEl.getBoundingClientRect();
+      w = Math.max(1, Math.floor(r.width));
+      h = Math.max(1, Math.floor(r.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      draw(0);
+    }
+
+    function draw(ts) {
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const t = ts * 0.0007;
+      const step = w < 640 ? 18 : 16;
+      ctx.fillStyle = 'rgba(219, 232, 255, 0.24)';
+
+      for (let y = step * 0.5; y < h; y += step) {
+        const ny = y / h;
+        const topFade = Math.min(1, Math.max(0, (ny - 0.14) / 0.35));
+        if (topFade <= 0.02) continue;
+        for (let x = step * 0.5; x < w; x += step) {
+          const nx = x / w;
+          const leftMask = nx < 0.52 && ny < 0.78 ? Math.max(0.08, (nx - 0.26) / 0.26) : 1;
+          const wave = Math.sin(nx * 5.2 + ny * 3.1 - t) * 0.5 + Math.cos(nx * 2.8 - ny * 4.4 + t * 0.8) * 0.5;
+          const lum = Math.max(0, (wave * 0.5 + 0.5) * topFade * leftMask);
+          const radius = Math.sqrt(lum) * (step * 0.24);
+          if (radius > 0.55) {
+            ctx.beginPath();
+            ctx.arc(x + (Math.floor(y / step) % 2 ? step * 0.5 : 0), y, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      if (running && !reducedMotion) rafId = requestAnimationFrame(draw);
+    }
+
+    const ioHero = new IntersectionObserver((entries) => {
+      const visible = Boolean(entries[0]?.isIntersecting) && !document.hidden;
+      if (visible && !running) {
+        running = true;
+        if (!reducedMotion) rafId = requestAnimationFrame(draw);
+        else draw(0);
+      } else if (!visible && running) {
+        running = false;
+        cancelAnimationFrame(rafId);
+      }
+    }, { threshold: 0.05 });
+
+    resize();
+    ioHero.observe(heroEl);
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { running = false; cancelAnimationFrame(rafId); }
+    });
+  }
+
+  /* 2. Interactive Hero Pipeline + Calibrated Ruler Pointer */
+  const SCENARIOS = {
+    canary: {
+      rulerMid: '240 ms · SHIFT',
+      rulerEnd: '680 ms · SEAL',
+      pointerPct: ['16%', '50%', '86%'],
+      p99: ['18.4ms', '17.9ms', '16.2ms'],
+      err: ['0.00%', '0.00%', '0.00%'],
+      steps: [
+        { idx: '01 / CHECK', name: '静态依赖校验', stat: '240 ms' },
+        { idx: '02 / SHIFT', name: '15% 灰度切流', stat: 'P99 18.4 ms' },
+        { idx: '03 / SEAL', name: '全量签发快照', stat: 'sha256:9f4a' },
+      ],
+      logs: [
+        '$ keji deploy --canary 15% --region sin,tyo\n[01] 静态路由与环境变量核对通过 (0 冲突)\n[02] 灰度权重 15% 已生效 · 错误率 0.00% · P99 18.4ms',
+        '$ keji promote --step 50%\n[02] 50% 边缘流量观测 90s 通过 · 无异常峰值\n[03] 准备签发不可变生产快照...',
+        '$ keji promote --all --seal\n[03] 全量 100% 切换完成 · 热快照 sha256:9f4a21c 已锁定',
+      ],
+    },
+    rollback: {
+      rulerMid: '310 ms · SWITCH',
+      rulerEnd: '620 ms · VERIFIED',
+      pointerPct: ['16%', '50%', '86%'],
+      p99: ['64.2ms', '19.1ms', '15.8ms'],
+      err: ['1.42%', '0.02%', '0.00%'],
+      steps: [
+        { idx: '01 / ALERT', name: '捕获异常尖峰', stat: '5xx 1.42%' },
+        { idx: '02 / SWITCH', name: '切回稳定指针', stat: '0.62 s' },
+        { idx: '03 / VERIFY', name: '恢复基线水位', stat: 'P99 15.8 ms' },
+      ],
+      logs: [
+        '$ keji guard --watch\n[01] 检测到新加坡节点错误率 1.42% 超过阈值 (0.50%)\n[01] 自动阻断放量，触发原子指针回滚',
+        '$ keji rollback --last-good\n[02] 指针切回 sha256:8c1d04e，耗时 0.62s（零镜像重建）',
+        '$ keji verify --post-rollback\n[03] 三大区错误率归零 · 故障诊断报告已落盘',
+      ],
+    },
+    audit: {
+      rulerMid: '120 ms · BUDGET',
+      rulerEnd: '240 ms · SIGNED',
+      pointerPct: ['16%', '50%', '86%'],
+      p99: ['14.0ms', '14.2ms', '14.1ms'],
+      err: ['0.00%', '0.00%', '0.00%'],
+      steps: [
+        { idx: '01 / DIFF', name: '比对路由与密钥', stat: '0 泄露' },
+        { idx: '02 / BUDGET', name: '产物体积门禁', stat: '+14.6 KB' },
+        { idx: '03 / SIGN', name: '生成校验回执', stat: 'PASS' },
+      ],
+      logs: [
+        '$ keji audit --branch release/v2.4\n[01] 已扫描 48 个变更文件，未发现硬编码凭据',
+        '$ keji budget --max-delta 40kb\n[02] Gzip 增量 +14.6 KB，处于 40 KB 预算内',
+        '$ keji sign --out audit-receipt.json\n[03] 发布门禁签章通过，允许进入灰度阶段',
+      ],
+    },
+  };
+
+  let curScenario = 'canary';
+  let curStageIdx = 1;
+  const stageTabs = document.querySelectorAll('.stage-tab');
+  const pipeNodes = document.querySelectorAll('.pipe-node');
+  const logEl = document.getElementById('stage-log');
+  const p99El = document.getElementById('m-p99');
+  const errEl = document.getElementById('m-err');
+  const clockEl = document.getElementById('stage-clock');
+  const btnRunStage = document.getElementById('btn-run-stage');
+  const rulerPtr = document.getElementById('ruler-pointer');
+  const rulerMid = document.getElementById('ruler-mid');
+  const rulerEnd = document.getElementById('ruler-end');
+
+  function renderStage() {
+    const sc = SCENARIOS[curScenario];
+    pipeNodes.forEach((node, idx) => {
+      node.querySelector('.pipe-idx').textContent = sc.steps[idx].idx;
+      node.querySelector('.pipe-name').textContent = sc.steps[idx].name;
+      node.querySelector('.pipe-stat').textContent = idx <= curStageIdx ? sc.steps[idx].stat : '待执行';
+      node.classList.toggle('done', idx < curStageIdx);
+      node.classList.toggle('active', idx === curStageIdx);
+    });
+    logEl.textContent = sc.logs[curStageIdx];
+    p99El.textContent = sc.p99[curStageIdx];
+    errEl.textContent = sc.err[curStageIdx];
+    rulerMid.textContent = sc.rulerMid;
+    rulerEnd.textContent = sc.rulerEnd;
+    rulerPtr.style.left = sc.pointerPct[curStageIdx];
+    clockEl.textContent = curStageIdx === 2 ? '状态：已签发通过' : `阶段 0${curStageIdx + 1}/03 · 运行中`;
+    btnRunStage.textContent = curStageIdx === 2 ? '重新演练本剧本' : '推进下一刻度';
+  }
+
+  stageTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      curScenario = tab.dataset.scenario;
+      curStageIdx = 0;
+      stageTabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      renderStage();
+    });
+  });
+
+  btnRunStage.addEventListener('click', () => {
+    curStageIdx = (curStageIdx + 1) % 3;
+    renderStage();
+  });
+
+  /* 3. Card 1 Living Micro-Script */
+  const cardAgent = document.getElementById('card-agent');
+  const autoPrompt = document.getElementById('auto-prompt');
+  const autoResult = document.getElementById('auto-result');
+  const btnReplayAuto = document.getElementById('btn-replay-auto');
+  const simCursor = document.getElementById('sim-cursor');
+  const fullCmd = 'keji verify --diff main --strict';
+  let scriptTimer = null;
+  let scriptVisible = false;
+
+  function setAutoDone() {
+    autoPrompt.innerHTML = fullCmd + '<span class="caret" aria-hidden="true"></span>';
+    autoResult.textContent = '门禁校验全部通过 · 0 阻断';
+    autoResult.classList.add('pass');
+    btnReplayAuto.classList.remove('pressed');
+    simCursor.classList.remove('arrive');
+  }
+
+  function runAutoCycle() {
+    clearTimeout(scriptTimer);
+    if (reducedMotion) { setAutoDone(); return; }
+    autoResult.textContent = '执行变更前校验中...';
+    autoResult.classList.remove('pass');
+    simCursor.classList.remove('arrive');
+    btnReplayAuto.classList.remove('pressed');
+
+    let i = 0;
+    function typeNext() {
+      if (!scriptVisible) return;
+      i += 2;
+      autoPrompt.innerHTML = fullCmd.slice(0, i) + '<span class="caret" aria-hidden="true"></span>';
+      if (i < fullCmd.length) {
+        scriptTimer = setTimeout(typeNext, 48);
+      } else {
+        scriptTimer = setTimeout(() => {
+          if (!scriptVisible) return;
+          simCursor.classList.add('arrive');
+          scriptTimer = setTimeout(() => {
+            btnReplayAuto.classList.add('pressed');
+            autoResult.textContent = '门禁校验全部通过 · 0 阻断';
+            autoResult.classList.add('pass');
+            scriptTimer = setTimeout(() => {
+              btnReplayAuto.classList.remove('pressed');
+              simCursor.classList.remove('arrive');
+              scriptTimer = setTimeout(runAutoCycle, 2600);
+            }, 650);
+          }, 560);
+        }, 280);
+      }
+    }
+    typeNext();
+  }
+
+  btnReplayAuto.addEventListener('click', () => {
+    scriptVisible = true;
+    setAutoDone();
+  });
+
+  if (cardAgent) {
+    const ioCard = new IntersectionObserver((entries) => {
+      scriptVisible = Boolean(entries[0]?.isIntersecting) && !document.hidden;
+      clearTimeout(scriptTimer);
+      if (scriptVisible) runAutoCycle();
+    }, { threshold: 0.25 });
+    ioCard.observe(cardAgent);
+  }
+
+  /* 4. Card 2 Interactive Permission Toggle */
+  const ROLE_CYCLE = ['只读观测', '审核权限', '发布权限'];
+  document.querySelectorAll('.perm-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = ROLE_CYCLE.indexOf(btn.dataset.role);
+      const next = ROLE_CYCLE[(idx + 1) % ROLE_CYCLE.length];
+      btn.dataset.role = next;
+      btn.textContent = next;
+    });
+  });
+
+  /* 5. Card 4 Interactive Canary Traffic Slider */
+  const slider = document.getElementById('canary-range');
+  const readout = document.getElementById('canary-readout');
+  const barTyo = document.getElementById('bar-tyo');
+  const barSin = document.getElementById('bar-sin');
+  const barFra = document.getElementById('bar-fra');
+  const valTyo = document.getElementById('val-tyo');
+  const valSin = document.getElementById('val-sin');
+  const valFra = document.getElementById('val-fra');
+
+  if (slider) {
+    slider.addEventListener('input', () => {
+      const v = Number(slider.value);
+      const sin = Math.max(5, Math.round(v * 0.8));
+      const fra = Math.max(5, Math.round(v * 0.6));
+      readout.textContent = v + '%';
+      barTyo.style.width = v + '%';
+      valTyo.textContent = v + '%';
+      barSin.style.width = sin + '%';
+      valSin.textContent = sin + '%';
+      barFra.style.width = fra + '%';
+      valFra.textContent = fra + '%';
+    });
+  }
+
+  /* 6. Act 3 Sticky Pin Step Highlight */
+  const navItems = document.querySelectorAll('#step-nav li');
+  const stepCards = document.querySelectorAll('.step-card');
+  if (stepCards.length && navItems.length) {
+    const ioSteps = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const idx = Number(entry.target.dataset.stepIndex);
+          navItems.forEach((li, i) => li.classList.toggle('is-active', i === idx));
+        }
+      }
+    }, { rootMargin: '-35% 0px -45% 0px', threshold: 0.1 });
+    stepCards.forEach((c) => ioSteps.observe(c));
+  }
+
+  /* 7. Copy CLI Command with Feedback */
+  const btnCopy = document.getElementById('btn-copy-cmd');
+  const cmdEl = document.getElementById('install-cmd');
+  if (btnCopy && cmdEl) {
+    btnCopy.addEventListener('click', async () => {
+      const txt = cmdEl.textContent.trim();
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      btnCopy.textContent = '已复制 ✓';
+      setTimeout(() => { btnCopy.textContent = '复制命令'; }, 1800);
+    });
+  }
+})();
+</script>
+</body>
+</html>

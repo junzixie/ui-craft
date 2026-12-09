@@ -134,5 +134,22 @@
     "cover": "works/glacier-os/cover.png",
     "mobileCover": "works/glacier-os/mobile.png",
     "updatedAt": "2026-12-08"
+  },
+  {
+    "slug": "keji-flow",
+    "title": "刻迹 Kéjì Flow · 确定性发布编排台",
+    "category": "官网",
+    "archetype": "活舞台发布页",
+    "skeleton": "半色调建筑舞台+活演练台",
+    "northStar": "深蓝半色调点阵与垂直建筑基准线衬托毫秒标尺发布演练台，四个能力块全部嵌入真实可交互微舞台",
+    "prompt": "用 ui-craft v4.0 现代产品发布档（张力 8 / 动效 7 / 密度 5），为开源发布编排 CLI 刻迹 Kéjì Flow 设计官网：首屏配 45° 半色调点阵与可推进刻度的实时流水线沙箱，功能区采用 4 组真实活产品微缩舞台，并通过 18 项体检 100/S 与独立盲审",
+    "rounds": 2,
+    "lintIssues": 0,
+    "runtimeErrors": 0,
+    "lintPassed": true,
+    "entry": "works/keji-flow/index.html",
+    "cover": "works/keji-flow/cover.png",
+    "mobileCover": "works/keji-flow/mobile.png",
+    "updatedAt": "2026-12-09"
   }
 ]

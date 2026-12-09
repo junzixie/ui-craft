@@ -1,6 +1,6 @@
-# 20 款高频交互动效配方（MotionCraft 精选提炼）
+# 20 款高频交互动效与活组件配方（MotionCraft + Living Stage）
 
-适用场景：为落地页、作品集或产品工作台挑选高辨识度交互手感。每页**严控只挑 2–3 款核心动效做精**，切忌一页堆砌十几种效果导致眩晕与廉价感。
+适用场景：为落地页、作品集或产品工作台挑选高辨识度交互手感与活微缩舞台。每页**严控只挑 2–3 款核心动效做精**，切忌一页堆砌十几种效果导致眩晕与廉价感。
 
 ---
 
@@ -19,44 +19,44 @@
 | 动效名称 | 适用位置 | 核心参数与实现要点 | 克制提醒 |
 | :--- | :--- | :--- | :--- |
 | **1. 磁吸按钮（Magnetic Button）** | 首屏唯一主 CTA | 鼠标偏移系数 `25%–35%`（最大偏移 `<=16px`），离开按 `stiffness: 220, damping: 16` 回弹；触屏端自动禁用 | 全屏最多 1–2 个核心按钮，禁全场按钮磁吸 |
-| **2. 标题逐词浮现（Staggered Text Reveal）** | 落地页主标题 | 按词组/短语间隔 `55–65ms`、`translateY(14px -> 0)` + `opacity(0 -> 1)`，仅首次播放 | 仅用于首屏主标题（≤16 字），正文严禁逐词动画 |
-| **3. 关键词翻转轮换（Flip Words）** | 首屏动态卖点词 | 主标题固定，仅核心 1 词每 `2.2–2.8s` 向上弹性翻转切换，定宽/平滑过渡防整行跳动 | 词库控制在 3–4 个等长短词，防宽度抖动 |
-| **4. 光标聚光灯卡（Spotlight Glow Card）** | 暗色界面功能卡 | `mousemove` 更新 CSS 变量 `--mx/--my`，用 `radial-gradient(220px circle at var(--mx) var(--my), ...)` 柔和照亮边框与背景 | 仅限暗色画布，光晕透明度 `<= 22%` |
-| **5. 高折射磨砂玻璃（Liquid Glass）** | 极地/光学风浮层 | `backdrop-filter: blur(16px) saturate(160%)` + 顶部 `1px` 半透明白亮边 + 克制阴影 | 必须确保玻璃上文字对比度 `>= 4.5:1` |
-| **6. 环形旋转印章（Circular Badge）** | 展览/品牌角标 | SVG `<textPath>` 匀速旋转 `16–20s/圈`，`hover` 略微加速或停顿 | 单页最多 1 枚，直径 `<= 96px` |
+| **2. 标题逐词浮现（Staggered Text Reveal）** | 落地页主标题 | 按词组/短语间隔 `55–65ms`、`translateY(14px -> 0)` + `opacity(0 -> 1)`，仅首次播放（首屏务必立即可见不卡死 `opacity: 0`） | 仅用于首屏主标题（≤16 字），正文严禁逐词动画 |
+| **3. 关键词翻转轮换（Flip Words）** | 首屏动态卖点词 | 主标题固定，仅核心 1 词每 `2.2–2.8s` 向上弹性翻转切换，定宽防整行跳动 | 词库控制在 3–4 个等长短词 |
+| **4. 光标聚光灯卡（Spotlight Glow Card）** | 暗色界面功能卡 | `mousemove` 更新 `--mx/--my`，`radial-gradient(220px circle at var(--mx) var(--my), ...)` 柔和照亮边缘 | 仅限暗色画布，光晕透明度 `<= 22%` |
+| **5. 高折射磨砂玻璃（Liquid Glass）** | 极地/光学风浮层 | `backdrop-filter: blur(16px) saturate(160%)` + 顶部 `1px` 半透明白亮边 + 克制阴影 | 确保玻璃上文字对比度 `>= 4.5:1` |
+| **6. 环形旋转印章（Circular Badge）** | 展览/品牌角标 | SVG `<textPath>` 匀速旋转 `16–20s/圈`，`hover` 停顿 | 单页最多 1 枚，直径 `<= 96px` |
 
 ### B. 滚动叙事与页面转场（落地页王牌）
 | 动效名称 | 适用位置 | 核心参数与实现要点 | 克制提醒 |
 | :--- | :--- | :--- | :--- |
-| **7. 吸顶分屏叙事（Sticky Pin）** | 落地页 3–4 步核心拆解 | 桌面左列 `position: sticky; top: 96px` 固定并同步高亮当前步骤，右列卡片随滚动切换 | 窄屏 `<960px` 必须退化为普通垂直流 |
-| **8. 滚动逐词点亮（Scroll Text Scrub）** | 品牌理念长宣言段 | 根据滚动进度 `0..1` 将词段 `opacity` 从 `0.22` 平滑推进至 `1` | 段落控制在 40–80 字以内，避免长文阅读疲劳 |
-| **9. 滚动微视差（Scroll Parallax）** | 落地页主视觉与配图 | 随滚动进度做线性位移，严守总行程 `<= ±36px`、倾角 `<= 5°` | `prefers-reduced-motion` 下位移归零 |
-| **10. 前后拖拽对比（Before/After Split）** | 存量翻新/画质对比 | 用 `clip-path: inset(0 calc(100% - var(--pos)) 0 0)` 无损裁切，支持鼠标拖拽与键盘左右方向键 | 初始默认停在 `50%`，附带清晰左右标签 |
-| **11. 切幕页面转场（Curtain Transition）** | 作品集/展示站路由切换 | 深墨幕布 `500ms` 掠过覆盖旧屏并揭开新屏，消除白屏闪跳 | 高频业务后台严禁使用全屏切幕拖慢效率 |
+| **7. 吸顶分屏叙事（Sticky Pin）** | 落地页 3–4 步核心拆解 | 桌面左列 `position: sticky; top: 96px` 固定并同步高亮当前步骤，右列活舞台随滚动切换 | 窄屏 `<960px` 必须退化为普通垂直流 |
+| **8. 滚动逐词点亮（Scroll Text Scrub）** | 品牌理念长宣言段 | 根据滚动进度 `0..1` 将词段 `opacity` 从 `0.22` 平滑推进至 `1` | 段落控制在 40–80 字以内 |
+| **9. 滚动微视差（Scroll Parallax）** | 落地页主视觉与配图 | 随滚动线性位移，严守总行程 `<= ±36px`、倾角 `<= 5°` | `prefers-reduced-motion` 下位移归零 |
+| **10. 前后拖拽对比（Before/After Split）** | 存量翻新/画质对比 | `clip-path: inset(0 calc(100% - var(--pos)) 0 0)` 无损裁切，支持鼠标拖拽与键盘左右方向键 | 初始默认停在 `50%`，附带清晰左右标签 |
+| **11. 切幕页面转场（Curtain Transition）** | 作品集/展示站路由切换 | 深墨幕布 `500ms` 掠过覆盖旧屏并揭开新屏，消除白屏闪跳 | 高频业务后台严禁使用全屏切幕 |
 
 ### C. 微交互与布局手感（产品 UI 通用）
 | 动效名称 | 适用位置 | 核心参数与实现要点 | 克制提醒 |
 | :--- | :--- | :--- | :--- |
-| **12. 共享元素滑块（Shared Element Tabs）** | 分段控件 / 导航 Tab | 激活胶囊用 `transform: translateX(...)` 或 Framer Motion `layoutId` 连续滑行（`200ms`） | 滑块高度与内边距锁定，不改变文字字重防抖宽 |
-| **13. 物理按压反馈（Tactile Press）** | 所有主次按钮 | `:active { transform: scale(0.97); }`（`110ms`），松手回弹 | 仅作用于可点击控件，大面积卡片慎用强缩放 |
-| **14. 图标形变确认（Icon Morph）** | 一键复制 / 收藏 / 展开 | 点击后复制图标与对勾图标做 `200ms` 旋转交叉淡入淡出，1.5s 后复位 | 配合无障碍 `aria-live` 轻提示 |
-| **15. 数字老虎机滚动（Number Roll）** | 定价月付/年付切换、关键 KPI | 等宽字体 + `font-variant-numeric: tabular-nums`，数字平滑递增/滚动（`450–600ms`） | 仅在数值变化或切换时触发，禁无故循环跳数 |
-| **16. FLIP 布局重排（Layout Flip）** | 筛选画廊 / 排序列表 | 筛选卡片增删时周围元素自动平滑让位（`stiffness: 300, damping: 28`） | 单屏条目 >40 时直接切状态，避免重排掉帧 |
-| **17. 弹性开关（Spring Switch）** | 设置项、主题/透明底切换 | 切换瞬间滑块微幅拉伸（`scaleX(1.12)`）后落位恢复正圆（`160ms`） | 保持轨道色与滑块清晰高对比度 |
+| **12. 共享元素滑块（Shared Element Tabs）** | 分段控件 / 导航 Tab | 激活胶囊用 `transform: translateX(...)` 或 Framer Motion `layoutId` 连续滑行（`200ms`） | 滑块高度锁定，不改变文字字重防抖宽 |
+| **13. 物理按压反馈（Tactile Press）** | 所有主次按钮 | `:active { transform: scale(0.97); }`（`110ms`），松手回弹 | 仅作用于可点击控件 |
+| **14. 图标形变确认（Icon Morph）** | 一键复制 / 收藏 / 展开 | 点击后复制图标与对勾做 `200ms` 交叉淡入淡出，1.5s 后复位 | 配合 `aria-live` 轻提示 |
+| **15. 数字老虎机滚动（Number Roll）** | 定价切换、关键 KPI | 等宽字体 + `font-variant-numeric: tabular-nums`，平滑计数到位（`450–600ms`） | 仅在数值变化或首次入屏时触发 |
+| **16. FLIP 布局重排（Layout Flip）** | 筛选画廊 / 排序列表 | 筛选卡片增删时周围元素自动平滑让位（`stiffness: 300, damping: 28`） | 单屏条目 >40 时直接切状态 |
+| **17. 弹性开关（Spring Switch）** | 设置项、主题切换 | 切换瞬间滑块微幅拉伸（`scaleX(1.12)`）后落位恢复正圆（`160ms`） | 轨道色与滑块高对比度 |
 
 ### D. AI 产品与现代应用区块
 | 动效名称 | 适用位置 | 核心参数与实现要点 | 克制提醒 |
 | :--- | :--- | :--- | :--- |
-| **18. 灵动岛多态胶囊（Dynamic Island）** | 顶部状态条 / 后台任务进度 | 在“精简提示 → 运行计时 → 详情展开”三态间用共享弹簧平滑变宽变高（`stiffness: 360, damping: 24`） | 展开后不得遮挡页面主导航或主要操作按钮 |
-| **19. Agent 实时执行流（Agent Activity Stream）** | AI 工具运行过程展示 | 逐行显示步骤、等宽耗时与完成态，先折叠思考耗时，再流式输出结论 | 用克制文字和细线表示状态，禁堆砌霓虹旋转环 |
-| **20. ⌘K 快捷命令面板（Command Palette）** | 开发者工具 / 知识库检索 | `Cmd/Ctrl + K` 唤起，输入实时过滤，上下方向键选中条跟随滑动（`160ms`），`Esc` 归还焦点 | 始终在顶栏提供显式按钮入口，不只藏快捷键 |
+| **18. 灵动岛多态胶囊（Dynamic Island）** | 顶部状态条 / 后台任务进度 | 在“精简提示 → 运行计时 → 详情展开”三态间平滑变宽变高（`stiffness: 360, damping: 24`） | 展开后不得遮挡主导航或主按钮 |
+| **19. Agent 实时执行流（Agent Activity Stream）** | AI 工具运行过程展示 | 逐行显示步骤、等宽耗时与完成态，先折叠思考耗时，再流式输出结论 | 用克制文字和细线表示状态，禁霓虹转圈 |
+| **20. ⌘K 快捷命令面板（Command Palette）** | 开发者工具 / 知识库检索 | `Cmd/Ctrl + K` 唤起，输入实时过滤，上下方向键选中条跟随滑动，`Esc` 归还焦点 | 始终在顶栏提供显式按钮入口 |
 
 ---
 
-## 三、零依赖原生核心片段速抄（以“磁吸 + 滚动逐词点亮”为例）
+## 三、活产品微缩舞台（Live Mini-Mockup）零依赖核心代码速抄
 
+### 1. 轻量磁吸按钮（自动尊重 reduced-motion 与触屏降级）
 ```js
-// 1) 轻量磁吸按钮（自动尊重 reduced-motion 与触屏降级）
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(pointer: fine)').matches) {
   document.querySelectorAll('[data-magnetic]').forEach((el) => {
     el.addEventListener('mousemove', (e) => {
@@ -73,3 +73,46 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(poin
   });
 }
 ```
+
+### 2. 活功能卡微剧本控制器（打字机 + 自动模拟点击 + 离屏自动暂停）
+```js
+// 仅在卡片进入视口且用户未开启减少动态效果时温和循环，离开视口自动暂停省电
+function mountLiveScript(container, { text, onType, onTrigger, onReset, cycleMs = 5600 }) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { onType(text); onTrigger(true); return; }
+  let active = false, timer = null;
+  const runCycle = () => {
+    if (!active) return;
+    onReset();
+    let i = 0;
+    const step = () => {
+      if (!active) return;
+      i += 2;
+      onType(text.slice(0, i));
+      if (i < text.length) { timer = setTimeout(step, 42); }
+      else {
+        timer = setTimeout(() => {
+          if (!active) return;
+          onTrigger(true);
+          timer = setTimeout(runCycle, Math.max(1800, cycleMs - text.length * 24));
+        }, 420);
+      }
+    };
+    step();
+  };
+  const io = new IntersectionObserver((entries) => {
+    active = entries[0]?.isIntersecting && !document.hidden;
+    clearTimeout(timer);
+    if (active) runCycle();
+  }, { threshold: 0.25 });
+  io.observe(container);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { active = false; clearTimeout(timer); }
+  });
+}
+```
+
+### 3. 轻量化 Canvas / WebGL2 背景层性能红线
+- 画布分辨率严格锁死 `const dpr = Math.min(window.devicePixelRatio || 1, 2)`；
+- 绑定 `IntersectionObserver` + `document.visibilitychange`，首屏划出视口或切换浏览器标签页时立刻停止 `requestAnimationFrame`；
+- `prefers-reduced-motion: reduce` 下只渲染 1 帧静态高质感画面，不持续消耗 GPU。

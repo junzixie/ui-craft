@@ -1,71 +1,75 @@
-# ui-craft (`v3.1.0`)
+# ui-craft (`v4.0.0`)
 
 [简体中文](./README.md) | **English**
 
-**More than a prompt essay — a complete zero-dependency engineering toolkit for de-AI-slop frontend renovation, art-directed landing pages, real-browser 14-rule DOM linting (100-point S–D score + offline visual HTML report), live 8-worldview Design Token export, and 44 interactive physics motion recipes.**
+**More than a prompt — a zero-dependency frontend craft toolchain that helps anyone turn vague ideas into memorable, production-grade websites and renovated UIs.** Includes 3-question onboarding, 1–10 style dials (`Variance / Motion / Density`), 8 industry presets, Living Mini-Mockup & visual-asset staging, exact landing blueprints, a zero-dependency reference URL/image sampler (`sample-reference.mjs`), plain-language revision & 5 micro-commands (`bolder / quieter / distill / harden / extract`), an **18-rule real-browser DOM linter** with 100-point `S–D` scoring & offline HTML reports, and dual-track blind visual + UX review.
 
-Works with **Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode**, and any coding agent supporting `SKILL.md`.
+Compatible with **Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode**, and any `SKILL.md`-compatible coding agent. Requires only **Node.js 18+** and local Chrome/Chromium/Edge (zero npm dependencies, zero Python dependencies).
 
-> **Live Showcases & Sister Project**:
-> - **8-Work Live Gallery & Visual Prompt Wizard**: https://junzixie.github.io/ui-craft/
-> - **Live 8-Worldview Design Token Lab (CSS / Tailwind v4 / DESIGN.md)**: https://junzixie.github.io/ui-craft/tokens.html
-> - **Before / After Real-Browser Benchmark**: https://junzixie.github.io/ui-craft/benchmark.html
-> - **MotionCraft (44 Interactive Physics Motion Studio · 0 Lint Issues)**: https://junzixie.github.io/ui-craft/motioncraft/
-> - **Sister Repo · Agares Motion Studio v5.0 (36 Components + Procedural WebAudio Cinema SFX + Offline H.264 MP4)**: https://github.com/junzixie/agares-motion-skill
-
----
-
-## 1. Visual Previews (Real Headless Browser Captures)
-
-### Live 8-Worldview Design Token Playground (`tokens.html` · `100/S` Self-Verified)
-Switch between 8 physical material worldviews live on a real UI slice, tune accent/radius/density, and export production-ready `tokens.css`, Tailwind CSS v4 `@theme`, or `DESIGN.md` in one click:
-
-![ui-craft v3.0 Live Design Token Lab](./docs/tokens-lab.png)
-
-### 14-Rule Real-Browser Lint + Self-Contained Visual HTML Report (`audit-report.html`)
-Zero npm dependencies (Node.js 18+ + local Chrome/Edge). Detects 14 anti-AI-slop violations including generic purple/magenta AI gradients (`aiPurpleGlow`) and empty buzzword/vanity clichés (`aiClicheCopy`), calculates an objective 0–100 score (`S/A/B/C/D`), and outputs a shareable offline `audit-report.html` with embedded desktop (`1440×900`), mobile (`390×844`), 3-second glance (`480×300`) screenshots, and `--diff` score delta badges:
-
-![ui-craft v3.0 14-Rule Visual Audit Report](./docs/audit-report.png)
-
-### Real-Browser Before vs After Benchmark & Companion Studios
-![Before vs After Benchmark](./docs/benchmark-compare.png)
-![ui-craft Live Gallery and Prompt Wizard](./docs/gallery-overview.png)
-![MotionCraft 44 Effects Studio](./docs/motioncraft-studio.png)
+> **Live Gallery & Companion Tools**:
+> - **Live Showcase & Prompt Wizard**: https://junzixie.github.io/ui-craft/
+> - **8-Worldview Live Design Token Lab (CSS / Tailwind v4 / DESIGN.md)**: https://junzixie.github.io/ui-craft/tokens.html
+> - **No-Skill vs ui-craft Benchmark**: https://junzixie.github.io/ui-craft/benchmark.html
+> - **MotionCraft 44-Effect Studio (Zero-Lint Build)**: https://junzixie.github.io/ui-craft/motioncraft/
 
 ---
 
-## 2. Quick Start
+## What's New in `v4.0.0`
 
-### Install Across Any AI Coding IDE
+1. **Beginner-Friendly Onboarding & 3 Visual Dials**: 3 quick questions + explicit `1–10` dials (`Design Variance`, `Motion Intensity`, `Visual Density`) + 8 industry presets so non-designers immediately hit the right layout skeleton and tone.
+2. **Living Visual Heroes (`references/visual-assets-and-stage.md`)**: Replaces generic icon cards and AI purple orbs with a 4-path visual-hero decision tree — **Living Mini-Mockup stages**, **6-part seamless-backdrop image prompting**, **lightweight Canvas/WebGL/SVG atmospheric layers** (`DPR <= 2`, offscreen pause), and **high-contrast editorial typography**.
+3. **Zero-Dependency Reference Sampler (`scripts/sample-reference.mjs`)**: Pass any reference URL or local image to extract real dominant colors, font families, H1/H2/body type scale, and hero metrics into `reference-profile.json` before designing.
+4. **Multi-Page Governance & 5 Micro-Commands (`references/site-and-iteration.md`)**: Persistent `PRODUCT.md` + `DESIGN.md`, cross-page freeze checklist, plain-language feedback translator, and direct verbs (`bolder`, `quieter`, `distill`, `harden`, `extract`).
+5. **18-Rule Real-Browser Linter + Dual-Track Blind Review**: Expands `ui-lint.mjs` from 14 to **18 rules** (adding `brokenMedia`, `smallTouchTarget`, `a11yBasics`, `missingFocusRing`) and pairs isolated visual review with lightweight real-browser UX walkthroughs.
+
+---
+
+## Quick Start
+
 ```bash
-# Option A: skills CLI
+# Install via skills CLI
 npx skills add junzixie/ui-craft
 
-# Option B: Zero-dependency auto-detector (Antigravity / Claude Code / Cursor / Codex / Windsurf)
+# Or clone and run the zero-dependency cross-IDE installer
 git clone https://github.com/junzixie/ui-craft.git
 cd ui-craft
 node scripts/setup.mjs --check
 node scripts/setup.mjs
 ```
 
-### Run Standalone 14-Rule Browser Lint & HTML Report
+### Core CLI Commands
+
 ```bash
-# Full audit -> writes report.json + shareable audit-report.html
+# Sample colors, fonts, and type scale from a reference URL or image
+node scripts/sample-reference.mjs https://example.com --out .ui-craft/ref
+
+# Run 18-rule real-browser audit + generate offline audit-report.html
 node scripts/ui-lint.mjs http://localhost:5173 --out .ui-craft/lint
 
-# Compare renovated page against baseline -> shows score jump & resolved rules
-node scripts/ui-lint.mjs ./index.html --out .ui-craft/after --diff .ui-craft/baseline/report.json
+# Compare before/after scores with CI gate and interactive click state
+node scripts/ui-lint.mjs http://localhost:5173 --diff .ui-craft/baseline/report.json --click "#open-modal" --min-score 90 --fail-on-error
 
-# Real-world project options: brand whitelist (.ui-craftrc.json), post-click modal audit & CI score gate
-node scripts/ui-lint.mjs http://localhost:5173 --allow-brand-purple --click "#open-modal" --min-score 90 --fail-on-error
-
-# Run two-sided precision/recall regression suite
+# Run the two-sided calibration regression suite
 node scripts/eval-regression.mjs
 ```
 
 ---
 
-## 3. License & Attribution
+## Two-Track Ecosystem: UI Systems (`ui-craft` / `ui-craft-pro`) + Kinetic Spectacle (`ui-craft-motion`)
 
-Released under the [MIT License](LICENSE) (`Copyright (c) 2026 junzixie`). See [NOTICE](NOTICE) for open-source attributions.
-Sister project for motion-graphics video automation: [junzixie/agares-motion-skill](https://github.com/junzixie/agares-motion-skill).
+To prevent calm editorial rigor and high-energy WebGL/3D spectacle from polluting each other in a single prompt, the ecosystem splits cleanly into two zero-AI-image-gen tracks:
+
+| Capability | `ui-craft` (Open Source · MIT) | `ui-craft-pro` (Oil-style Pro) | `ui-craft-motion` (Kinetic Web) |
+| :--- | :---: | :---: | :---: |
+| 3-question onboarding, 1–10 dials, 8 presets, 3-direction compare | ✓ | ✓ (12 desktop/mobile worldviews) | 4-path kinetic engine router |
+| 18-rule real-browser linter (`ui-lint.mjs`) + reference sampler | ✓ | ✓ + 7-point risk probe | ✓ (anti-purple-slop & shader QA) |
+| Free CC0 open media curator (`curate-media.mjs` + `prep-layer.mjs`) | — | **✓ Pro Exclusive** | Zero-image pure-code optics |
+| 19 anti-slop cards/containers + L1/L2/L3 renovation + `DESIGN.md` freeze | Basics | **✓ Full Pro** | Composable with base system |
+| 4 WebGL2/GLSL shaders + Three.js 3D stages + pinned scroll reel | — | Delegates to `ui-craft-motion` | **✓ Dedicated Specialist** |
+| Independent blind review loop | 1-round visual review | **✓ Up to 3-round 9/10 + live UX** | **✓ Motion QA + blind visual review** |
+
+---
+
+## License & Attribution
+
+Released under the [MIT License](LICENSE) (`Copyright (c) 2026 junzixie`). See [NOTICE](NOTICE) for open-source methodology acknowledgments.

@@ -1,15 +1,25 @@
-ui-craft (v2.0.0)
+ui-craft (v4.0.0)
 MIT License — Copyright (c) 2026 junzixie
 
 Inspiration & Attribution Notice:
-All code (scripts/ui-lint.mjs, scripts/build-compare.mjs), documentation, aesthetic rules,
-and reference manuals in ui-craft are independently authored by junzixie.
+All scripts (scripts/ui-lint.mjs, scripts/sample-reference.mjs, scripts/build-compare.mjs,
+scripts/setup.mjs, scripts/eval-regression.mjs), reference manuals, aesthetic rules,
+and showcase works in ui-craft are independently authored by junzixie.
 
-Selected workflow concepts — including progressive reference loading, distinct 3-direction
-comparison before full implementation, art-directed visual worldviews for landing pages,
-and isolated blind review — were inspired by the MIT-licensed open-source project oil-ui
-(https://github.com/oil-oil/oil-ui). Per open-source best practices and the MIT License,
-we acknowledge the original oil-ui project and its authors here.
+Selected workflow concepts and engineering patterns were inspired by open-source projects
+and modern web craft practices, which we gratefully acknowledge here:
+- oil-ui (https://github.com/oil-oil/oil-ui, MIT License): progressive reference loading,
+  distinct 3-direction comparison, visual-asset staging principles, reference measurement,
+  and isolated visual + UX blind review concepts.
+- Impeccable (https://github.com/pbakaus/impeccable): persistent PRODUCT.md / DESIGN.md
+  context anchors and intuitive micro-refinement verbs (bolder/quieter/distill/harden/extract).
+- taste-skill (https://github.com/Leonxlnx/taste-skill) & ui-ux-pro-max-skill
+  (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill): explicit 1–10 visual tuning
+  dials and industry-preset direction matrices.
+- Modern motion-driven site blueprints & open-source frontend ecosystems (GSAP ScrollTrigger,
+  Lenis, Framer Motion, React Bits): structured layer-stack blueprints and interactive
+  living mini-mockup stages.
 
 ui-craft is an independent open-source project and is not affiliated with or endorsed by
-Oil UI / Oil UI Pro, nor does it contain any proprietary Oil UI Pro content.
+any of the above projects, nor does it contain any proprietary or copyrighted third-party
+prompts, assets, or Pro source code.

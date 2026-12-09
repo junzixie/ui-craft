@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ui-craft v3.0 — Zero-Dependency Cross-IDE Skill Installer & Environment Checker
+ * ui-craft v4.0 — Zero-Dependency Cross-IDE Skill Installer & Environment Checker
  * Supports Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode.
  *
  * Usage:
@@ -29,7 +29,7 @@ function parseArgs(argv) {
     else if (a === '--target' && argv[i + 1]) args.target = argv[++i].toLowerCase();
     else if (a === '--dir' && argv[i + 1]) args.dir = argv[++i];
     else if (a === '--help' || a === '-h') {
-      console.log(`ui-craft v3.0 setup\n\nOptions:\n  --check                 Read-only check (Node.js 18+, Chrome/Edge, detected agent skill dirs)\n  --target <mode>         auto | all | antigravity | claude | agents\n  --dir <custom-path>     Install directly into <custom-path>/ui-craft\n`);
+      console.log(`ui-craft v4.0 setup\n\nOptions:\n  --check                 Read-only check (Node.js 18+, Chrome/Edge, detected agent skill dirs)\n  --target <mode>         auto | all | antigravity | claude | agents\n  --dir <custom-path>     Install directly into <custom-path>/ui-craft\n`);
       process.exit(0);
     }
   }
@@ -139,7 +139,7 @@ async function main() {
   const browser = findLocalBrowser();
   const roots = getAgentRoots();
 
-  console.log('=== ui-craft v3.0 Environment & Skill Setup ===');
+  console.log('=== ui-craft v4.0 Environment & Skill Setup ===');
   console.log(`${nodeOk ? '✓' : '✗'} Node.js: v${process.versions.node} ${nodeOk ? '(OK >= 18)' : '(Requires Node.js 18+)'}`);
   console.log(`${browser ? '✓' : '✗'} Headless Browser (Chrome/Edge): ${browser || 'Not found (set CHROME_PATH or install Chrome/Edge)'}`);
   console.log(`${existsSync(path.join(SKILL_ROOT, 'SKILL.md')) ? '✓' : '✗'} Skill Source: ${SKILL_ROOT}`);
@@ -179,7 +179,7 @@ async function main() {
     await installTo(t.dest);
     console.log(`✓ Installed ui-craft -> ${t.dest} (${t.label})`);
   }
-  console.log('\nDone! Restart or refresh your AI coding assistant, then say:\n  "用 ui-craft 按 L2 翻新这个页面，先留基线截图并跑 14 项 ui-lint 体检。"');
+  console.log('\nDone! Restart or refresh your AI coding assistant, then say:\n  "用 ui-craft 按 L2 翻新这个页面，先留基线截图并跑 18 项 ui-lint 体检。"');
 }
 
 main().catch((err) => {

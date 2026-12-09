@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ui-craft v3.1: zero-dependency headless Chromium/Edge screenshot & 14-rule anti-AI-slop linter
+ * ui-craft v4.0: zero-dependency headless Chromium/Edge screenshot & 18-rule anti-AI-slop + craft linter
  * with .ui-craftrc.json / --ignore whitelists, --click interactive state audit, --min-score CI gate,
  * and self-contained offline audit-report.html.
  * Requires Node.js 18+ (uses native WebSocket when available, or built-in RFC6455 fallback) and local Chrome/Edge.
@@ -244,6 +244,10 @@ const RULE_FIX_HINTS = {
   bilingualLeakage: 'Remove decorative filler English sentences on Chinese pages; keep only real product names, technical terms, or code.',
   aiClicheCopy: 'Replace empty AI buzzwords and unverified vanity metrics (e.g. 赋能未来 / 10,000+ 企业信赖 / Lorem ipsum) with concrete product facts and verifiable numbers.',
   aiPurpleGlow: 'Eliminate generic AI indigo/violet/magenta gradient backdrops and blurred neon orbs; anchor the palette to one concrete material worldview.',
+  brokenMedia: 'Fix broken <img> URLs (naturalWidth === 0) and apply object-fit: cover/contain to prevent severe aspect-ratio distortion.',
+  smallTouchTarget: 'Enlarge interactive mobile buttons/controls beyond WCAG 2.2 minimum (24px) to at least 36x36px (ideally 44x44px) to prevent accidental taps.',
+  a11yBasics: 'Add alt attributes to visible <img> elements, aria-label/title to icon-only buttons, and maintain exactly one visible <h1> per page.',
+  missingFocusRing: 'Do not strip :focus outlines globally without providing a high-contrast :focus-visible keyboard ring.',
 };
 
 function computeCraftScore(rep) {
@@ -288,7 +292,7 @@ function buildAuditHtml(report, shotBase64Map) {
           <div class="v">${d.baselineScore ?? '—'} (${escHtml(d.baselineGrade || '—')}) → <strong style="color:${gradeColor}">${report.craftScore} (${escHtml(report.craftGrade)})</strong> <span class="delta">${signScore} 分</span></div>
         </div>
         <div>
-          <div class="k">14 项体检告警变化</div>
+          <div class="k">18 项体检告警变化</div>
           <div class="v">${d.baselineIssues} → ${d.currentIssues} <span class="delta">(${signIss})</span></div>
         </div>
         <div>
@@ -313,7 +317,7 @@ function buildAuditHtml(report, shotBase64Map) {
             ${(iss.samples || []).length ? `<div class="issue-samples">${iss.samples.map((s) => `<code>${escHtml(s)}</code>`).join('')}</div>` : ''}
             ${iss.fixHint ? `<div class="issue-fix">修复建议：${escHtml(iss.fixHint)}</div>` : ''}
           </li>`).join('')}</ul>`
-      : `<div class="clean-pass">✓ 当前视口 14 项反 AI 味规则全部 0 告警通过</div>`;
+      : `<div class="clean-pass">✓ 当前视口 18 项反 AI 味与工程体验规则全部 0 告警通过</div>`;
 
     const errHtml = (info.runtimeErrors || []).length
       ? `<div class="err-box"><strong>运行时报错 (${info.runtimeErrors.length})：</strong>${info.runtimeErrors.map((e) => `<code>${escHtml(e.text || e.url || JSON.stringify(e))}</code>`).join(' ')}</div>`
@@ -346,7 +350,7 @@ function buildAuditHtml(report, shotBase64Map) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ui-craft v3.0 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
+<title>ui-craft v4.0 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
 <style>
   :root{--bg:#f6f7f9;--surface:#ffffff;--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--accent:#1d4ed8;--font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
@@ -393,7 +397,7 @@ function buildAuditHtml(report, shotBase64Map) {
   <main class="wrap">
     <header class="top-bar">
       <div>
-        <p class="kicker">UI-CRAFT v3.1 · REAL BROWSER 14-RULE AUDIT REPORT</p>
+        <p class="kicker">UI-CRAFT v4.0 · REAL BROWSER 18-RULE AUDIT REPORT</p>
         <h1>前端反 AI 味实机体检报告</h1>
         <div class="meta">目标：${escHtml(report.target)} · 时间：${escHtml(report.timestamp)}${(report.ignoredRules || []).length ? ` · 已豁免规则：${escHtml(report.ignoredRules.join(', '))}` : ''}${(report.clicks || []).length ? ` · 交互前置点击：${escHtml(report.clicks.join(' -> '))}` : ''}</div>
       </div>
@@ -1025,6 +1029,127 @@ function buildAuditFn(isMobileVp) {
   }
   if (purpleSamples.length > 0) {
     findings.push({ rule: 'aiPurpleGlow', severity: 'warn', message: 'Generic AI purple/magenta gradient or neon glow detected', samples: purpleSamples });
+  }
+
+  // 15. brokenMedia (broken <img> or severely stretched aspect ratio without object-fit)
+  const brokenMediaSamples = [];
+  for (const img of document.querySelectorAll('img')) {
+    if (!isVisible(img)) continue;
+    const r = img.getBoundingClientRect();
+    if (r.width < 12 && r.height < 12 && img.complete && img.naturalWidth > 0) continue;
+    if (img.complete && img.naturalWidth === 0) {
+      brokenMediaSamples.push(desc(img) + ' (broken: naturalWidth=0)');
+    } else if (img.naturalWidth > 0 && img.naturalHeight > 0 && r.width >= 60 && r.height >= 60) {
+      const st = getComputedStyle(img);
+      const fit = (st.objectFit || 'fill').toLowerCase();
+      if (fit === 'fill') {
+        const natRatio = img.naturalWidth / img.naturalHeight;
+        const renRatio = r.width / r.height;
+        const distortion = Math.max(natRatio / renRatio, renRatio / natRatio);
+        if (distortion >= 1.6) {
+          brokenMediaSamples.push(desc(img) + ' (stretched ' + distortion.toFixed(2) + 'x without object-fit)');
+        }
+      }
+    }
+    if (brokenMediaSamples.length >= 4) break;
+  }
+  if (brokenMediaSamples.length > 0) {
+    findings.push({ rule: 'brokenMedia', severity: 'error', message: 'Broken or severely distorted image media detected', samples: brokenMediaSamples });
+  }
+
+  // 16. smallTouchTarget (mobile viewport interactive controls violating WCAG 2.2 24px floor or tiny <28x28px boxes)
+  if (IS_MOBILE_VP || vw <= 480) {
+    const smallTouchSamples = [];
+    for (const el of document.querySelectorAll('button, [role="button"], input[type="submit"], input[type="button"], a[href]')) {
+      if (!isVisible(el) || el.disabled) continue;
+      const tag = el.tagName.toLowerCase();
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      // Exempt standard inline/nav/footer text links with comfortable tap width (>= 56px)
+      if (tag === 'a') {
+        if (el.closest('p, li, td, footer, blockquote, figcaption')) continue;
+        if (r.width >= 56 && r.height >= 20 && (el.textContent || '').trim().length > 0) continue;
+      }
+      const isTinyBox = r.width < 28 && r.height < 28;
+      const isBelowWcagFloor = r.height < 24 || r.width < 24;
+      if (isTinyBox || isBelowWcagFloor) {
+        smallTouchSamples.push(desc(el) + ' (' + Math.round(r.width) + 'x' + Math.round(r.height) + 'px)');
+        if (smallTouchSamples.length >= 4) break;
+      }
+    }
+    if (smallTouchSamples.length >= 2 || (smallTouchSamples.length === 1 && /button/.test(smallTouchSamples[0]))) {
+      findings.push({ rule: 'smallTouchTarget', severity: 'warn', message: 'Small touch targets (<24px WCAG floor or <28x28px box) on mobile viewport', samples: smallTouchSamples });
+    }
+  }
+
+  // 17. a11yBasics (missing img alt, unlabeled icon-only buttons, missing/multiple visible h1)
+  const a11ySamples = [];
+  for (const img of document.querySelectorAll('img')) {
+    if (!isVisible(img)) continue;
+    if (img.getAttribute('aria-hidden') === 'true' || img.getAttribute('role') === 'presentation') continue;
+    if (!img.hasAttribute('alt')) {
+      a11ySamples.push(desc(img) + ' (missing alt attribute)');
+      if (a11ySamples.length >= 3) break;
+    }
+  }
+  for (const el of document.querySelectorAll('button, a[href], [role="button"]')) {
+    if (!isVisible(el)) continue;
+    const text = (el.textContent || '').trim();
+    const hasGraphic = !!el.querySelector('svg, i, img');
+    const hasLabel = !!(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title'));
+    if (text.length === 0 && hasGraphic && !hasLabel) {
+      a11ySamples.push(desc(el) + ' (icon-only control missing aria-label)');
+      if (a11ySamples.length >= 5) break;
+    }
+  }
+  if (pageTotalChars >= 40) {
+    const visibleH1s = Array.from(document.querySelectorAll('h1')).filter((h) => isVisible(h) && (h.textContent || '').trim().length > 0);
+    if (visibleH1s.length === 0) {
+      a11ySamples.push('page (missing visible <h1> landmark)');
+    } else if (visibleH1s.length > 1) {
+      a11ySamples.push('page (' + visibleH1s.length + ' visible <h1> headings; expected 1)');
+    }
+  }
+  if (a11ySamples.length > 0) {
+    findings.push({ rule: 'a11yBasics', severity: 'warn', message: 'Basic accessibility/semantic issue detected', samples: a11ySamples.slice(0, 5) });
+  }
+
+  // 18. missingFocusRing (blanket :focus { outline: none/0 } without any :focus-visible fallback)
+  let strippedFocusSelectors = [];
+  let hasFocusVisibleRule = false;
+  for (const sheet of Array.from(document.styleSheets || [])) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; }
+    if (!rules) continue;
+    const inspectRules = (ruleList) => {
+      for (const rule of Array.from(ruleList || [])) {
+        const sel = rule.selectorText || '';
+        if (sel && rule.style) {
+          if (/:focus-visible\\b/i.test(sel)) {
+            hasFocusVisibleRule = true;
+          } else if (/:focus\\b/i.test(sel) && !/:focus-within\\b/i.test(sel)) {
+            const st = rule.style;
+            const outlineCleared = st.outlineStyle === 'none' || st.outlineWidth === '0px' || st.outline === 'none' || st.outline === '0';
+            const hasAltRing = (st.boxShadow && st.boxShadow !== 'none') || Boolean(st.borderColor);
+            if (outlineCleared && !hasAltRing && strippedFocusSelectors.length < 3) {
+              strippedFocusSelectors.push(sel.trim());
+            }
+          }
+        }
+        if (rule.cssRules && rule.cssRules.length > 0) {
+          inspectRules(rule.cssRules);
+        }
+      }
+    };
+    inspectRules(rules);
+  }
+  if (strippedFocusSelectors.length > 0 && !hasFocusVisibleRule) {
+    findings.push({
+      rule: 'missingFocusRing',
+      severity: 'warn',
+      message: 'Keyboard focus outline removed without :focus-visible replacement',
+      samples: strippedFocusSelectors,
+    });
   }
 
   return findings;
