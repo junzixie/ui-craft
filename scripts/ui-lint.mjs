@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * ui-craft: zero-dependency headless Chromium/Edge screenshot & 12-rule anti-AI-slop linter.
+ * ui-craft v3.1: zero-dependency headless Chromium/Edge screenshot & 14-rule anti-AI-slop linter
+ * with .ui-craftrc.json / --ignore whitelists, --click interactive state audit, --min-score CI gate,
+ * and self-contained offline audit-report.html.
  * Requires Node.js 18+ (uses native WebSocket when available, or built-in RFC6455 fallback) and local Chrome/Edge.
  */
 import fs from 'node:fs/promises';
@@ -37,13 +39,20 @@ const MIME_TYPES = {
 function printHelp() {
   console.log(`Usage: node ui-lint.mjs <url-or-local-html> [options]
 Options:
-  --out <dir>        Output directory (default: .ui-craft/lint)
-  --sizes <list>     Comma-separated viewports: desktop,mobile (default: desktop,mobile)
-  --wait <ms>        Extra settle delay after load & fonts ready (default: 500)
-  --full             Also capture full-page screenshots (*-full.png)
-  --diff <report>    Compare against a baseline report.json and output improvement delta
-  --chrome <path>    Explicit Chrome/Edge executable path
-  --help             Show this help`);
+  --out <dir>              Output directory (default: .ui-craft/lint)
+  --sizes <list>           Comma-separated viewports: desktop,mobile (default: desktop,mobile)
+  --wait <ms>              Extra settle delay after load & fonts ready (default: 500)
+  --full                   Also capture full-page screenshots (*-full.png)
+  --diff <report>          Compare against a baseline report.json and output improvement delta
+  --ignore <rules>         Comma-separated rule IDs to exempt (e.g. aiPurpleGlow,heavyDisplayNum)
+  --allow-brand-purple     Shorthand for --ignore aiPurpleGlow (for legitimate purple brands)
+  --config <path>          Explicit .ui-craftrc.json path (auto-discovered upward if omitted)
+  --click <selector>       CSS selector to click before auditing (repeatable for multi-step UI state)
+  --wait-after-click <ms>  Settle delay after each --click action (default: 350)
+  --min-score <0-100>      CI gate: exit with code 2 if craftScore < N
+  --fail-on-error          CI gate: exit with code 2 if any runtime error occurs
+  --chrome <path>          Explicit Chrome/Edge executable path
+  --help                   Show this help`);
 }
 
 function parseArgs(argv) {
@@ -55,6 +64,12 @@ function parseArgs(argv) {
     full: false,
     diff: '',
     chrome: '',
+    ignore: [],
+    config: '',
+    clicks: [],
+    waitAfterClick: 350,
+    minScore: null,
+    failOnError: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -71,6 +86,21 @@ function parseArgs(argv) {
       args.full = true;
     } else if (a === '--diff' && argv[i + 1]) {
       args.diff = path.resolve(argv[++i]);
+    } else if (a === '--ignore' && argv[i + 1]) {
+      args.ignore.push(...argv[++i].split(',').map((s) => s.trim()).filter(Boolean));
+    } else if (a === '--allow-brand-purple') {
+      args.ignore.push('aiPurpleGlow');
+    } else if (a === '--config' && argv[i + 1]) {
+      args.config = path.resolve(argv[++i]);
+    } else if (a === '--click' && argv[i + 1]) {
+      args.clicks.push(argv[++i]);
+    } else if (a === '--wait-after-click' && argv[i + 1]) {
+      args.waitAfterClick = Math.max(0, Number(argv[++i]) || 350);
+    } else if (a === '--min-score' && argv[i + 1]) {
+      const n = Number(argv[++i]);
+      if (Number.isFinite(n)) args.minScore = Math.max(0, Math.min(100, n));
+    } else if (a === '--fail-on-error') {
+      args.failOnError = true;
     } else if (a === '--chrome' && argv[i + 1]) {
       args.chrome = argv[++i];
     } else if (!a.startsWith('-') && !args.target) {
@@ -83,6 +113,30 @@ function parseArgs(argv) {
   }
   if (args.sizes.length === 0) args.sizes = ['desktop', 'mobile'];
   return args;
+}
+
+async function loadProjectConfig(args) {
+  let cfgPath = args.config;
+  if (!cfgPath) {
+    const startDir = /^https?:\/\//i.test(args.target)
+      ? process.cwd()
+      : path.dirname(path.resolve(args.target));
+    let cur = startDir;
+    for (let depth = 0; depth < 5; depth++) {
+      const cand = path.join(cur, '.ui-craftrc.json');
+      try {
+        await fs.access(cand);
+        cfgPath = cand;
+        break;
+      } catch {}
+      const parent = path.dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+  if (!cfgPath) return { configPath: null, data: {} };
+  const raw = await fs.readFile(cfgPath, 'utf8');
+  return { configPath: cfgPath, data: JSON.parse(raw) };
 }
 
 async function findBrowser(explicitPath) {
@@ -339,9 +393,9 @@ function buildAuditHtml(report, shotBase64Map) {
   <main class="wrap">
     <header class="top-bar">
       <div>
-        <p class="kicker">UI-CRAFT v3.0 · REAL BROWSER 14-RULE AUDIT REPORT</p>
+        <p class="kicker">UI-CRAFT v3.1 · REAL BROWSER 14-RULE AUDIT REPORT</p>
         <h1>前端反 AI 味实机体检报告</h1>
-        <div class="meta">目标：${escHtml(report.target)} · 时间：${escHtml(report.timestamp)}</div>
+        <div class="meta">目标：${escHtml(report.target)} · 时间：${escHtml(report.timestamp)}${(report.ignoredRules || []).length ? ` · 已豁免规则：${escHtml(report.ignoredRules.join(', '))}` : ''}${(report.clicks || []).length ? ` · 交互前置点击：${escHtml(report.clicks.join(' -> '))}` : ''}</div>
       </div>
       <div class="score-box">
         <span class="score-num">${report.craftScore}</span>
@@ -995,6 +1049,20 @@ async function makeThumb480(cdp, desktopPngBase64) {
 
 async function run() {
   const args = parseArgs(process.argv.slice(2));
+  const { configPath, data: rc } = await loadProjectConfig(args);
+  const ignoreSet = new Set([
+    ...(Array.isArray(rc.ignore) ? rc.ignore : []),
+    ...(rc.allowBrandPurple ? ['aiPurpleGlow'] : []),
+    ...args.ignore,
+  ].map((s) => String(s).trim()).filter(Boolean));
+  const clicks = [
+    ...(typeof rc.click === 'string' ? [rc.click] : (Array.isArray(rc.click) ? rc.click : [])),
+    ...args.clicks,
+  ].filter(Boolean);
+  const waitAfterClick = args.clicks.length ? args.waitAfterClick : (Number(rc.waitAfterClick) || args.waitAfterClick);
+  const minScore = args.minScore !== null ? args.minScore : (typeof rc.minScore === 'number' ? rc.minScore : null);
+  const failOnError = args.failOnError || Boolean(rc.failOnError);
+
   await fs.mkdir(args.out, { recursive: true });
   const browserPath = await findBrowser(args.chrome);
   const { url, server } = await startStaticServerIfLocal(args.target);
@@ -1008,8 +1076,12 @@ async function run() {
     target: args.target,
     url,
     timestamp: new Date().toISOString(),
+    ...(configPath ? { configPath } : {}),
+    ignoredRules: [...ignoreSet],
+    clicks,
     viewports: {},
     totalLintIssues: 0,
+    totalIgnoredIssues: 0,
     totalRuntimeErrors: 0,
     craftScore: 100,
     craftGrade: 'S',
@@ -1082,6 +1154,21 @@ async function run() {
       });
       if (args.waitMs > 0) await new Promise((r) => setTimeout(r, args.waitMs));
 
+      const interactions = [];
+      for (const sel of clicks) {
+        const clickRes = await cdp.send('Runtime.evaluate', {
+          returnByValue: true,
+          expression: `(() => {
+            const el = document.querySelector(${JSON.stringify(sel)});
+            if (!el) return { selector: ${JSON.stringify(sel)}, found: false };
+            el.click();
+            return { selector: ${JSON.stringify(sel)}, found: true, tag: el.tagName.toLowerCase() };
+          })()`,
+        });
+        interactions.push(clickRes.result?.value || { selector: sel, found: false });
+        if (waitAfterClick > 0) await new Promise((r) => setTimeout(r, waitAfterClick));
+      }
+
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
       shotBase64Map[size] = shot.data;
       const shotPath = path.join(args.out, `${size}.png`);
@@ -1110,10 +1197,12 @@ async function run() {
         throw new Error(`DOM audit script failed on ${size}: ${auditRes.exceptionDetails.exception?.description || auditRes.exceptionDetails.text}`);
       }
       const rawIssues = auditRes.result?.value || [];
-      const issues = rawIssues.map((iss) => ({
+      const allIssues = rawIssues.map((iss) => ({
         ...iss,
         fixHint: RULE_FIX_HINTS[iss.rule] || 'Inspect DOM/CSS properties and verify against ui-craft aesthetic rules.',
       }));
+      const ignoredIssues = allIssues.filter((iss) => ignoreSet.has(iss.rule));
+      const issues = allIssues.filter((iss) => !ignoreSet.has(iss.rule));
       const runtimeErrors = errorsBySize[size] || [];
 
       report.viewports[size] = {
@@ -1122,10 +1211,13 @@ async function run() {
         screenshot: shotPath,
         ...(thumbPath ? { thumb480: thumbPath } : {}),
         ...(fullPath ? { fullScreenshot: fullPath } : {}),
+        ...(interactions.length ? { interactions } : {}),
         issues,
+        ...(ignoredIssues.length ? { ignoredIssues: ignoredIssues.map((x) => x.rule) } : {}),
         runtimeErrors,
       };
       report.totalLintIssues += issues.length;
+      report.totalIgnoredIssues += ignoredIssues.length;
       report.totalRuntimeErrors += runtimeErrors.length;
     }
 
@@ -1173,8 +1265,14 @@ async function run() {
     await fs.writeFile(htmlReportPath, buildAuditHtml(report, shotBase64Map), 'utf8');
 
     console.log(`ui-lint completed: Score ${report.craftScore}/100 (${report.craftGrade}) | ${report.totalLintIssues} lint issue(s), ${report.totalRuntimeErrors} runtime error(s).`);
+    if (report.ignoredRules.length) {
+      console.log(`Ignored rules (${report.totalIgnoredIssues} suppressed): ${report.ignoredRules.join(', ')}`);
+    }
     for (const [size, info] of Object.entries(report.viewports)) {
       console.log(`- [${size}] ${info.screenshot} (${info.issues.length} issues)`);
+      if (info.interactions?.length) {
+        console.log(`    interactions: ${info.interactions.map((x) => `${x.selector}:${x.found ? 'clicked' : 'NOT_FOUND'}`).join(', ')}`);
+      }
       for (const iss of info.issues) {
         console.log(`    * ${iss.rule}: ${iss.message}${iss.samples?.length ? ' -> ' + iss.samples.slice(0, 2).join('; ') : ''}`);
         if (iss.fixHint) console.log(`      Fix: ${iss.fixHint}`);
@@ -1190,6 +1288,18 @@ async function run() {
     }
     console.log(`Report JSON: ${reportPath}`);
     console.log(`Report HTML: ${htmlReportPath}`);
+
+    const gateFailed = [];
+    if (minScore !== null && report.craftScore < minScore) {
+      gateFailed.push(`score ${report.craftScore} < --min-score ${minScore}`);
+    }
+    if (failOnError && report.totalRuntimeErrors > 0) {
+      gateFailed.push(`${report.totalRuntimeErrors} runtime error(s) with --fail-on-error`);
+    }
+    if (gateFailed.length) {
+      console.error(`CI GATE FAILED: ${gateFailed.join('; ')}`);
+      process.exitCode = 2;
+    }
   } finally {
     if (cdp) cdp.close();
     if (proc) {

@@ -136,6 +136,52 @@ body {
 }
 
 /* Filter bar */
+.onboard-strip {
+  margin-top: 16px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.onboard-strip[hidden] {
+  display: none;
+}
+
+.onboard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.onboard-tag {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.onboard-steps strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.onboard-steps code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.onboard-sep {
+  color: var(--ink-2);
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;

@@ -415,4 +415,19 @@
 
   renderArchTabs();
   renderGallery();
+
+  // Dismissible 3-second onboarding strip
+  const onboardEl = document.getElementById('onboard-strip');
+  const dismissBtn = document.getElementById('btn-dismiss-onboard');
+  if (onboardEl) {
+    try {
+      if (localStorage.getItem('ui_craft_onboard_seen') === '1') onboardEl.hidden = true;
+    } catch {}
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        onboardEl.hidden = true;
+        try { localStorage.setItem('ui_craft_onboard_seen', '1'); } catch {}
+      });
+    }
+  }
 })();

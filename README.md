@@ -1,4 +1,4 @@
-# ui-craft (`v3.0.0`)
+# ui-craft (`v3.1.0`)
 
 **简体中文** | [English](./README.en.md)
 
@@ -65,6 +65,12 @@ node scripts/ui-lint.mjs http://localhost:5173 --out .ui-craft/lint
 
 # 改造后对比基线，生成「改造前 D → 改造后 S」可视化 HTML 成绩单
 node scripts/ui-lint.mjs ./index.html --out .ui-craft/after --diff .ui-craft/baseline/report.json
+
+# 真实商业项目工程选项：规则白名单（兼容 .ui-craftrc.json）、点击交互态体检与 CI 质量门禁
+node scripts/ui-lint.mjs http://localhost:5173 --allow-brand-purple --click "#open-modal" --min-score 90 --fail-on-error
+
+# 运行双向精度/召回回归校准集（防误杀 + 防规则退化）
+node scripts/eval-regression.mjs
 ```
 
 ### 3. 直接发给 AI 的常用口令
@@ -92,7 +98,8 @@ ui-craft/
 │   ├── interaction-motion-pack.md        # 20 款高频网页交互动效参数与零依赖代码
 │   └── blind-reviewer.md                 # 仅限独立盲审子 Agent 读取的评分细则
 ├── scripts/
-│   ├── ui-lint.mjs                       # 零依赖 14 项浏览器体检 + 100 分评级 + 离线 audit-report.html
+│   ├── ui-lint.mjs                       # 零依赖 14 项体检 + 白名单 + --click 交互态 + CI 门禁 + HTML 报告
+│   ├── eval-regression.mjs               # 双向精度/召回回归校准套件（防误杀 + 防退化）
 │   ├── setup.mjs                         # 跨 IDE 一键安装器与环境自检脚本
 │   ├── build-compare.mjs                 # 3 方向离线同屏灰度对比页生成器
 │   └── add-work.mjs                      # 新作品实机截图 + 自动体检收录脚本

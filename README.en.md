@@ -1,4 +1,4 @@
-# ui-craft (`v3.0.0`)
+# ui-craft (`v3.1.0`)
 
 [简体中文](./README.md) | **English**
 
@@ -55,6 +55,12 @@ node scripts/ui-lint.mjs http://localhost:5173 --out .ui-craft/lint
 
 # Compare renovated page against baseline -> shows score jump & resolved rules
 node scripts/ui-lint.mjs ./index.html --out .ui-craft/after --diff .ui-craft/baseline/report.json
+
+# Real-world project options: brand whitelist (.ui-craftrc.json), post-click modal audit & CI score gate
+node scripts/ui-lint.mjs http://localhost:5173 --allow-brand-purple --click "#open-modal" --min-score 90 --fail-on-error
+
+# Run two-sided precision/recall regression suite
+node scripts/eval-regression.mjs
 ```
 
 ---
