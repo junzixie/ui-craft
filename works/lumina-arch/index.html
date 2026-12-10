@@ -56,15 +56,27 @@
 
   .gallery-stage {
     background: var(--plate);
-    padding: 36px;
+    border-top: 2px solid var(--ink);
+    padding: 32px;
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(270px, 0.78fr);
     gap: 36px;
     align-items: end;
   }
-  .plate-svg { width: 100%; height: auto; display: block; }
+  .plate-frame {
+    margin: 0;
+    background: #1a1a18;
+    overflow: hidden;
+  }
+  .plate-img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+    filter: grayscale(0.78) contrast(1.06);
+  }
 
-  .plate-info { display: flex; flex-direction: column; gap: 18px; }
+  .plate-info { display: flex; flex-direction: column; gap: 16px; }
   .plate-num {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 13px;
@@ -82,28 +94,38 @@
     font-variant-numeric: tabular-nums;
   }
   .plate-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid rgba(18, 18, 18, 0.16);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
   }
   .p-btn {
     appearance: none;
-    border: 1px solid var(--line);
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
     background: transparent;
     color: var(--ink);
-    padding: 8px 13px;
+    padding: 10px 12px;
     font-size: 13px;
+    text-align: left;
     cursor: pointer;
-    transition: background 150ms, color 150ms, border-color 150ms;
+    transition: background 150ms, color 150ms;
   }
-  .p-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+  .p-btn:nth-child(2n) { border-right: 0; }
+  .p-btn:nth-child(n+3) { border-bottom: 0; }
+  .p-btn:hover { background: rgba(18, 18, 18, 0.04); }
+  .p-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .p-btn.active { background: var(--accent); color: #ffffff; }
 
   @media (max-width: 900px) {
     .gallery-stage { grid-template-columns: 1fr; padding: 20px; gap: 22px; }
   }
   @media (max-width: 520px) {
     .wrap { padding: 0 18px 40px; }
+    header { flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 0; }
     .banner-type { padding: 24px 0 20px; }
   }
 </style>
@@ -111,30 +133,32 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="brand">素构摄影展 · 杭州良渚</div>
+      <div class="brand">素构建筑光影展 · MONOLITH</div>
       <div class="exhibit-date">2026.03.14 — 2026.05.20 · 三号展厅</div>
     </header>
 
     <section class="banner-type">
       <h1>混凝土不说话，午后的影子替它量出尺度。</h1>
       <div class="sub-bar">
-        <span>摄影师顾言近三年清水混凝土与自然采光建构记录</span>
-        <span>全部展品使用定焦自然光直出，不做后期合成</span>
+        <span>四座当代清水混凝土建筑的自然光实拍图版精选</span>
+        <span>全部展品源自 Wikimedia Commons 开源建筑实拍档案（CC BY-SA）</span>
       </div>
     </section>
 
     <section class="gallery-stage">
-      <div id="plate-canvas"></div>
+      <figure class="plate-frame">
+        <img id="plate-img" class="plate-img" src="assets/hyogo-spiral.jpg" alt="兵库县立美术馆螺旋清水混凝土楼梯自然光影实拍">
+      </figure>
       <div class="plate-info">
         <div class="plate-num" id="p-num">PLATE 01 / 04</div>
-        <h2 class="plate-title" id="p-title">悬挑光廊 · 午后二时</h2>
-        <p class="plate-note" id="p-note">十二米无柱挑檐将夏至太阳压成一道斜切光刃，地面水磨石与粗糙模板墙面在强对比下只剩明暗两级灰度。</p>
-        <div class="exif" id="p-exif">Leica M11 · Summilux 28mm · f/5.6 · 1/500s · ISO 64</div>
+        <h2 class="plate-title" id="p-title">旋梯光井 · 兵库县立美术馆</h2>
+        <p class="plate-note" id="p-note">无中柱螺旋清水混凝土楼梯悬于玻璃幕墙之内，午后斜射光线沿弧形栏板逐级落入中庭，只剩明暗两级建筑灰度。</p>
+        <div class="exif" id="p-exif">兵库神户 · Daniel Lu · CC BY-SA 4.0</div>
         <div class="plate-nav" role="tablist" aria-label="切换展厅图版">
-          <button class="p-btn active" type="button" data-plate="0">01 悬挑光廊</button>
-          <button class="p-btn" type="button" data-plate="1">02 清水折梯</button>
-          <button class="p-btn" type="button" data-plate="2">03 静水庭院</button>
-          <button class="p-btn" type="button" data-plate="3">04 拱顶天窗</button>
+          <button class="p-btn active" type="button" role="tab" aria-selected="true" data-plate="0">01 旋梯光井</button>
+          <button class="p-btn" type="button" role="tab" aria-selected="false" data-plate="1">02 切角清水廊</button>
+          <button class="p-btn" type="button" role="tab" aria-selected="false" data-plate="2">03 孤柱静庭</button>
+          <button class="p-btn" type="button" role="tab" aria-selected="false" data-plate="3">04 光廊折梯</button>
         </div>
       </div>
     </section>
@@ -144,64 +168,57 @@
     const PLATES = [
       {
         num: 'PLATE 01 / 04',
-        title: '悬挑光廊 · 午后二时',
-        note: '十二米无柱挑檐将夏至太阳压成一道斜切光刃，地面水磨石与粗糙模板墙面在强对比下只剩明暗两级灰度。',
-        exif: 'Leica M11 · Summilux 28mm · f/5.6 · 1/500s · ISO 64',
-        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="悬挑光廊建筑光影图版">
-          <rect width="720" height="440" fill="#e5e5e0"/>
-          <polygon points="0,0 720,0 720,165 0,245" fill="#1c1c1a"/>
-          <polygon points="0,245 720,165 720,440 0,440" fill="#d4d4ce"/>
-          <polygon points="180,225 560,183 680,440 120,440" fill="#f7f7f2"/>
-          <rect x="440" y="135" width="22" height="190" fill="#2b2b28"/>
-        </svg>`
+        title: '旋梯光井 · 兵库县立美术馆',
+        note: '无中柱螺旋清水混凝土楼梯悬于玻璃幕墙之内，午后斜射光线沿弧形栏板逐级落入中庭，只剩明暗两级建筑灰度。',
+        exif: '兵库神户 · Daniel Lu · CC BY-SA 4.0',
+        src: 'assets/hyogo-spiral.jpg',
+        alt: '兵库县立美术馆螺旋清水混凝土楼梯自然光影实拍',
+        pos: 'center center'
       },
       {
         num: 'PLATE 02 / 04',
-        title: '清水折梯 · 晨光北窗',
-        note: '连续三段折跑楼梯取消了扶手立柱，只靠墙侧凹槽借北向漫射光维持微弱的踏步边界。',
-        exif: 'Hasselblad 907X · 38mm · f/8.0 · 1/125s · ISO 100',
-        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="清水折梯建筑光影图版">
-          <rect width="720" height="440" fill="#262725"/>
-          <polygon points="80,440 360,140 520,140 260,440" fill="#e4e4df"/>
-          <polygon points="360,140 620,60 620,240 520,140" fill="#b4b4ae"/>
-          <rect x="520" y="40" width="90" height="240" fill="#f9f9f5"/>
-        </svg>`
+        title: '切角清水廊 · 维特拉会议馆',
+        note: '两道锐角清水混凝土墙在户外草坪切出克制的入口转折，光影把模板对拉螺栓孔排成精准等距的建筑标尺。',
+        exif: '莱茵魏尔 · Till Niermann · CC BY-SA 3.0',
+        src: 'assets/vitra-pavilion.jpg',
+        alt: '维特拉会议馆清水混凝土切角墙体与光影实拍',
+        pos: 'center 45%'
       },
       {
         num: 'PLATE 03 / 04',
-        title: '静水庭院 · 阴天漫射',
-        note: '无风的浅池映出整片百叶格栅，天空作为唯一光源均匀覆盖庭院内壁。',
-        exif: 'Leica M11 · APO 50mm · f/4.0 · 1/250s · ISO 64',
-        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="静水庭院建筑光影图版">
-          <rect width="720" height="440" fill="#d8dbd7"/>
-          <rect x="0" y="0" width="220" height="280" fill="#232926"/>
-          <rect x="220" y="280" width="500" height="160" fill="#2d4a3e"/>
-          <rect x="280" y="60" width="380" height="220" fill="#f3f4f0"/>
-          <line x1="220" y1="280" x2="720" y2="280" stroke="#121212" stroke-width="2"/>
-        </svg>`
+        title: '孤柱静庭 · 直岛李禹焕馆',
+        note: '细长六角混凝土立柱垂直刺向天空，与远侧倾斜素墙围合出极度安静的直岛海风庭院，阴晴漫射光均匀铺满墙面。',
+        exif: '香川直岛 · 松岡明芳 · CC BY-SA 3.0',
+        src: 'assets/lee-ufan-court.jpg',
+        alt: '直岛李禹焕美术馆清水混凝土庭院与六角立柱实拍',
+        pos: 'center 48%'
       },
       {
         num: 'PLATE 04 / 04',
-        title: '拱顶天窗 · 正午光柱',
-        note: '直径一点六米的圆形天窗把正午阳光垂直投向粗砾地面，随时间每分钟移动两厘米。',
-        exif: 'Leica M11 · Elmarit 21mm · f/8.0 · 1/1000s · ISO 64',
-        svg: `<svg class="plate-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="拱顶天窗建筑光影图版">
-          <rect width="720" height="440" fill="#171717"/>
-          <ellipse cx="360" cy="64" rx="110" ry="26" fill="#fafaf7"/>
-          <polygon points="250,64 470,64 560,440 160,440" fill="rgba(250,250,247,0.16)"/>
-          <ellipse cx="360" cy="378" rx="140" ry="34" fill="#ecece6"/>
-        </svg>`
+        title: '光廊折梯 · 顺德和美术馆',
+        note: '深色清水混凝土踏步自暗处拾级而上，尽头高窗落下的斜射天光将转角素墙与弧形梯井切出利落的明暗交界。',
+        exif: '广东顺德 · Travis Zhang · CC BY-SA 4.0',
+        src: 'assets/he-stairwell.jpg',
+        alt: '顺德和美术馆深色清水混凝土楼梯与尽头自然光影实拍',
+        pos: 'center center'
       }
     ];
 
+    const plateImg = document.getElementById('plate-img');
     function showPlate(idx) {
       const p = PLATES[idx];
-      document.getElementById('plate-canvas').innerHTML = p.svg;
+      plateImg.src = p.src;
+      plateImg.alt = p.alt;
+      plateImg.style.objectPosition = p.pos;
       document.getElementById('p-num').textContent = p.num;
       document.getElementById('p-title').textContent = p.title;
       document.getElementById('p-note').textContent = p.note;
       document.getElementById('p-exif').textContent = p.exif;
-      document.querySelectorAll('.p-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      document.querySelectorAll('.p-btn').forEach((b, i) => {
+        const isAct = i === idx;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-selected', String(isAct));
+      });
     }
 
     document.querySelectorAll('.p-btn').forEach((b) => {

@@ -1,8 +1,8 @@
-# ui-craft (`v4.0.0`)
+# ui-craft (`v4.5.0`)
 
 **简体中文** | [English](./README.en.md)
 
-**让普通人也能用 AI 做出一眼惊艳的好网页——一套集「小白 3 问 + 3 维旋钮」「活产品微缩舞台与视觉主角规范」「零依赖参考站/图实测采样器」「18 项真实浏览器体检与离线 HTML 报告」「大白话改稿与五大微调控」于一体的前端全栈 Skill 工具链（Node.js 18+ · 零 npm / 零 Python 依赖）。**
+**让普通人也能用 AI 做出一眼惊艳的好网页——一套集「项目雷达 `project-radar.mjs` + 39 套高定基因库 `match-recipe.mjs`」「原生触觉物理微交互与活产品微缩舞台」「零依赖参考站/图实测采样器」「20 项真实浏览器和谐度体检与双协议门禁（`--check-file` / `--check-motion`）」「大白话改稿与五大微调控」于一体的前端全栈 Skill 工具链（Node.js 18+ · 零 npm / 零 Python 依赖）。**
 
 兼容 **Antigravity、Claude Code、Cursor、Codex、Windsurf、Cline、OpenCode** 及任何支持 `SKILL.md` 规范的 AI 编程助手。
 
@@ -15,7 +15,10 @@
 
 ---
 
-## 一、`v4.0` 核心升级：为什么别人装上就能整出好网页？
+## 一、`v4.5` 核心升级：为什么别人装上就能整出好网页？
+
+0. **项目雷达自动感知 + 39 套高定基因选型（`v4.5` 新增）**：
+   动手前 0.5 秒用 `project-radar.mjs` 自动识别 0→1 新建或存量 React/Next/Vue/Tailwind/AntD/shadcn 设计债，并用 `match-recipe.mjs` 从 39 套行业骨架配方里自动挑出 3 套真差异 A / B / C 方向卡。
 
 1. **小白零门槛起手（3 问 + 3 维旋钮 + 8 大行业预设）**：
    不需要会说设计黑话，直接选「克制工具 / 现代产品发布 / 艺术大片」三档，或报出 **`构图张力 / 动效强度 / 信息密度`（1–10）** 三个旋钮，按 8 大高频行业自动匹配骨架、主角与避坑清单。
@@ -25,8 +28,8 @@
    丢给 AI 一个喜欢的网页 URL 或本地截图，一行命令实测提取真实色板、字体族、H1/H2/正文真实字阶与首屏比例，告别“凭印象抄个大概”。
 4. **整站扩页不跑偏 + 大白话改稿 + 五大微调控**：
    新增 [整站扩页与改稿微调控手册](references/site-and-iteration.md)：支持 `PRODUCT.md` + `DESIGN.md` 持久化冻结共享件；把“再高级一点 / 有点土 / 太挤”翻译成可执行像素改动，并支持一句话直达 **`bolder` / `quieter` / `distill` / `harden` / `extract`** 五大微调控。
-5. **18 项真实浏览器体检（`ui-lint.mjs`）+ 视觉/UX 双轨盲审**：
-   在原有 14 项反 AI 味体检基础上，新增 **破图/变形媒体（`brokenMedia`）**、**手机误触小热区（`smallTouchTarget`）**、**基础无障碍与标题语义（`a11yBasics`）**、**键盘焦点轮廓被清除（`missingFocusRing`）** 4 项工程硬核检测；同时支持静态页面走**视觉盲审**、带流程页面加派**轻量 UX 真实走查**。
+5. **20 项真实浏览器和谐度体检（`ui-lint.mjs`）+ 双协议门禁 + 视觉/UX 双轨盲审**：
+   在原有 18 项反 AI 味与无障碍体检基础上，新增 **字阶倒挂检测（`headingHierarchyInversion`）**、**圆角体系失控（`radiusChaos`）**、**顶栏纵向削字裁切（`headerVerticalClip`）** 以及 **`--check-file` 双击直开门禁 / `--check-motion` 动效帧差检测**。
 
 ---
 
@@ -46,12 +49,16 @@ node scripts/setup.mjs           # 一键安装到本机已装的 AI 编程助�
 
 ### 2. 核心脚本速查（全栈零 npm / 零 Python 依赖）
 ```bash
+# 0) 项目雷达与 39 套设计基因选型
+node scripts/project-radar.mjs . --intent "优化我的管理后台"
+node scripts/match-recipe.mjs "现代办公 后台" --tier base
+
 # 1) 采样参考网站或参考图片（提取真实色板、字体、字阶与参考截图）
 node scripts/sample-reference.mjs https://example.com --out .ui-craft/ref
 node scripts/sample-reference.mjs ./inspiration.png --out .ui-craft/ref
 
-# 2) 运行 18 项真实浏览器体检 + 100 分制离线可视化 HTML 报告
-node scripts/ui-lint.mjs http://localhost:5173 --out .ui-craft/lint
+# 2) 运行 20 项真实浏览器体检 + file:/// 双击核验 + 100 分制离线 HTML 报告
+node scripts/ui-lint.mjs http://localhost:5173 --check-file --out .ui-craft/lint
 
 # 3) 改造后对比基线，生成「改造前 D → 改造后 S」跃升成绩单
 node scripts/ui-lint.mjs ./index.html --out .ui-craft/after --diff .ui-craft/baseline/report.json
@@ -59,17 +66,17 @@ node scripts/ui-lint.mjs ./index.html --out .ui-craft/after --diff .ui-craft/bas
 # 4) 真实商业项目：规则白名单 + 点击交互态体检 + CI 质量门禁
 node scripts/ui-lint.mjs http://localhost:5173 --allow-brand-purple --click "#open-modal" --min-score 90 --fail-on-error
 
-# 5) 双向精度/召回回归校准集（覆盖 18 项规则防误杀与防退化）
+# 5) 双向精度/召回回归校准集（12 用例覆盖 20 项规则防误杀与防退化）
 node scripts/eval-regression.mjs
 ```
 
 ### 3. 直接发给 AI 的常用口令
 - **小白从零做官网（活产品舞台 + 旋钮）**：
-  > 用 `ui-craft` 帮我给【你的产品名】做一个官网，按现代产品发布档（张力 7 / 动效 7 / 密度 4），首屏和核心功能卡用活产品微缩演示舞台，先出蓝图确认再实现，跑完 18 项体检 100/S 并做独立盲审。
+  > 用 `ui-craft` 帮我给【你的产品名】做一个官网，按现代产品发布档（张力 7 / 动效 7 / 密度 4），首屏和核心功能卡用活产品微缩演示舞台，先出蓝图确认再实现，跑完 20 项体检 100/S 并做独立盲审。
 - **丢参考站/参考图拆标杆**：
   > 用 `ui-craft` 先用 `sample-reference.mjs` 采样这个参考页（或这张参考图），取它的排版秩序和呼吸感但别撞脸，给我的【产品】做一套新网页。
 - **存量老项目去 AI 味（推荐 L2）**：
-  > 用 `ui-craft` 按 L2 级别翻新这个页面：先跑基线截图，从 Design Token 和共享组件源头去掉 AI 味，别动业务逻辑，改完跑 18 项 `ui-lint.mjs --diff` 达到 S 级。
+  > 用 `ui-craft` 按 L2 级别翻新这个页面：先跑基线截图，从 Design Token 和共享组件源头去掉 AI 味，别动业务逻辑，改完跑 20 项 `ui-lint.mjs --diff` 达到 S 级。
 - **一句话精准改稿**：
   > 用 `ui-craft` 对当前页面执行 `bolder`（把展示字阶和视觉主角放大，不要加花哨渐变） / `quieter` / `distill` / `harden` / `extract`。
 

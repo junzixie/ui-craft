@@ -116,3 +116,66 @@ function mountLiveScript(container, { text, onType, onTrigger, onReset, cycleMs 
 - 画布分辨率严格锁死 `const dpr = Math.min(window.devicePixelRatio || 1, 2)`；
 - 绑定 `IntersectionObserver` + `document.visibilitychange`，首屏划出视口或切换浏览器标签页时立刻停止 `requestAnimationFrame`；
 - `prefers-reduced-motion: reduce` 下只渲染 1 帧静态高质感画面，不持续消耗 GPU。
+
+---
+
+## 五、触觉物理微交互引擎（零外部依赖原生 5 大范式 · 填补静态 PRO 与全屏 3D 中段）
+
+适用于想让页面“不靠大动效也能一上手就觉得做工贵极了”的 PRO 高定工作台、硬件页与强视觉展台。**全部零外部库依赖**，原生 JS/React/Vue 均可直接落地：
+
+### 1. 二阶阻尼弹簧积分器（240Hz 子步进 · 表针/滑杆/机械键帽通用）
+告别僵硬的 `linear` / `ease-in-out`，用真实质量-弹簧-阻尼方程驱动指针扫动、键帽回弹与卡片跟随：
+```js
+// zeta ∈ [0.18, 1.0] (1 - bounce), omega = 4 / (zeta * settleSec)
+function stepSpring(state, goal, dt, { settleSec = 1.1, bounce = 0.28 } = {}) {
+  const zeta = Math.min(1, Math.max(0.18, 1 - bounce));
+  const omega = 4 / (zeta * Math.max(0.2, settleSec));
+  let rem = Math.min(0.05, dt);
+  while (rem > 0) {
+    const h = Math.min(rem, 1 / 240);
+    const acc = -omega * omega * (state.x - goal) - 2 * zeta * omega * state.v;
+    state.v += acc * h;
+    state.x += state.v * h;
+    rem -= h;
+  }
+  return Math.abs(state.x - goal) > 0.0002 || Math.abs(state.v) > 0.0005;
+}
+```
+- **配合机械刻度盘（Instrument Dial）**：用 `tabular-nums` 同步更新数字与细线刻度高亮；进入视口时由 `IntersectionObserver` 首次触发扫动，点击可重播，`prefers-reduced-motion` 直接落定终值。
+
+### 2. 父背景真实亮度像素探针（`readBackdrop` · 组件自适应深浅墨色）
+当独立微组件（表盘、徽章、票根、控制台切片）嵌入不同主题页面时，不靠猜 `.dark` 类名，直接沿父链回溯真实渲染的 `backgroundColor` 并按 WCAG 相对亮度（`< 0.35` 判暗底）自动切墨色：
+```js
+function detectDarkBackdrop(el) {
+  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  let node = el.parentElement;
+  while (node && probe) {
+    const bg = getComputedStyle(node).backgroundColor;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = bg;
+    probe.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+    if (a >= 128) {
+      const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) < 0.35;
+    }
+    node = node.parentElement;
+  }
+  return matchMedia('(prefers-color-scheme: dark)').matches;
+}
+```
+
+### 3. SVG 穿孔纸纤维撕裂力学（票根 / 凭条 / 券码核销）
+- 把票体与副券按半圆齿孔生成两条严丝合缝的 SVG `clip-path`，在每个穿孔桥段放一对动态贝塞尔纸纤维 `<path>`；
+- 拖拽副券绕远离指针一端的铰链旋转，计算每根纸桥的拉伸距离 `2 * d * sin(theta / 2)`；超过阈值 `stretch` 逐根拉断（给主体施加反向微震动冲量 `bv -= impulse`，已断纤维按 `0.17s` 二次方回缩消失）；
+- 全断后副券自由跟随指针，松手带切向速度和重力加速度 `g = 2400px/s²` 旋转淡出，主体优雅居中回正；
+- **无障碍硬底线**：必须同时支持键盘 `Enter / Space` 一键核销与 `prefers-reduced-motion` 直接切换已核销态。
+
+### 4. 惯性转盘与 X/Y 异步双轨抛物线飞入
+- **惯性转盘**：指针拖拽更新角速度 `vel = vel * 0.4 + (da / dt) * 0.6`，松手按 `vel *= Math.exp(-2.6 * dt)` 衰减；最后一次交互静止 `2600ms` 后再花 `900ms` 斜坡平滑恢复自转，绝不生硬跳回；
+- **抛物线飞入购物车/收藏夹**：拆成外层 X 轴位移与内层 Y 轴位移两套异步曲线（前 `30%` 原地微缩上扬 `-4%`，后 `70%` 沿弧线冲向目标图标），落地瞬间目标徽章触发 `1 -> 1.28 -> 1` 弹跳确认。
+
+### 5. AI / Agent 原生控制台微交互范式（补齐 2026 Agent UI 赛道）
+- **实时步骤流（Agent Activity）**：步骤项展示 `运行中 / 已完成 / 待审批` 精确状态，点击可展开折叠工具入参/返回摘要，拒绝假进度条；
+- **高危动作行内审批（Inline Approval）**：涉及写入数据库、发外部请求或扣费的步骤，直接行内弹出带清晰影响范围与 `批准执行 / 驳回` 按钮的审批卡，操作后立刻联动重写下方统计表盘与预算余额；
+- **可搓动消耗趋势（Scrubbable Sparkline）**：指针滑过折线图任意时段即显示精确 Token / 成本 / 延迟读数与垂直参考发丝线，零重型图表库即可实现原生桌面级质感。

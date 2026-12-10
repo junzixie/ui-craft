@@ -56,7 +56,7 @@ window.UI_CRAFT_WORKS = [
     "category": "官网",
     "archetype": "印刷纸感编辑",
     "skeleton": "纵排索引+非对称网格",
-    "northStar": "暖白纸面配合传统竖排茶目索引与朱泥器物版画，兼顾文人读感与冲泡计算",
+    "northStar": "暖白纸面配合传统竖排茶目索引与朱泥茶器实拍图版，兼顾文人读感与冲泡计算",
     "prompt": "用 ui-craft 为潮州凤凰单丛茶志设计印刷纸感官网，桌面采用竖排茶目索引与非对称网格，底部配可用茶器克数与水温换算器",
     "rounds": 1,
     "lintIssues": 0,

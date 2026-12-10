@@ -1,10 +1,11 @@
-ui-craft (v4.0.0)
+ui-craft (v4.5.0)
 MIT License — Copyright (c) 2026 junzixie
 
 Inspiration & Attribution Notice:
-All scripts (scripts/ui-lint.mjs, scripts/sample-reference.mjs, scripts/build-compare.mjs,
-scripts/setup.mjs, scripts/eval-regression.mjs), reference manuals, aesthetic rules,
-and showcase works in ui-craft are independently authored by junzixie.
+All scripts (scripts/project-radar.mjs, scripts/match-recipe.mjs, scripts/ui-lint.mjs,
+scripts/sample-reference.mjs, scripts/build-compare.mjs, scripts/setup.mjs,
+scripts/eval-regression.mjs), reference manuals, aesthetic rules, and showcase page code
+in ui-craft are independently authored by junzixie and released under the MIT License.
 
 Selected workflow concepts and engineering patterns were inspired by open-source projects
 and modern web craft practices, which we gratefully acknowledge here:
@@ -21,5 +22,11 @@ and modern web craft practices, which we gratefully acknowledge here:
   living mini-mockup stages.
 
 ui-craft is an independent open-source project and is not affiliated with or endorsed by
-any of the above projects, nor does it contain any proprietary or copyrighted third-party
-prompts, assets, or Pro source code.
+any of the above projects, nor does it contain any proprietary prompts or closed-source code.
+
+Open-Media Photography Notice (Gallery Showcase Works Only):
+While all source code, scripts, and manuals in this repository are licensed under MIT,
+four curated open-access photographs displayed in two gallery showcase demos
+(`works/lumina-arch/assets/` and `works/shiwu-tea/assets/`) remain governed by their
+respective Creative Commons ShareAlike licenses (`CC BY-SA 2.0 / 3.0 / 4.0`) with full
+author credits and source URLs documented in each folder's `SOURCES.md` and page footer.

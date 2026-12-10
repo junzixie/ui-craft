@@ -142,6 +142,9 @@
     if (!currentList.length) return;
     currentIdx = ((idx % currentList.length) + currentList.length) % currentList.length;
     zoomOffset = 1;
+    vpMode = window.innerWidth < 768 ? 'mobile' : 'desktop';
+    document.getElementById('btn-vp-mobile').classList.toggle('active', vpMode === 'mobile');
+    document.getElementById('btn-vp-desktop').classList.toggle('active', vpMode === 'desktop');
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
     loadWorkIntoModal();
@@ -258,23 +261,23 @@
     const lines = [];
 
     if (wizMode === 'reno') {
-      lines.push(`请使用 ui-craft（v2.0）按【L2 存量去 AI 味翻新】优化「${prod}」：`);
-      lines.push('1. 先对当前页面跑一遍 ui-lint.mjs 保存基线截图与 JSON 报告（baseline-report.json）。');
+      lines.push(`请使用 ui-craft（v4.5）按【L2 存量去 AI 味翻新】优化「${prod}」：`);
+      lines.push('1. 先运行 project-radar.mjs 与 ui-lint.mjs 保存基线截图与 JSON 报告（baseline-report.json）。');
       lines.push(`2. 统一按「${anchor.desc}」梳理 Design Token 与共享组件，清掉多余 4 边套娃框、彩底小圆圈与状态胶囊堆砌。`);
       if (sk !== 'auto') lines.push(`3. 局部排版节奏对齐「${sk}」骨架，同时严格保留原路由与核心交互入口。`);
     } else if (wizMode === 'art') {
-      lines.push(`请使用 ui-craft（v2.0）为「${prod}」设计并实现一套【艺术落地页】：`);
+      lines.push(`请使用 ui-craft（v4.5）为「${prod}」设计并实现一套【艺术落地页】：`);
       lines.push(`1. 视觉世界观锁死「${anchor.desc}」，严禁混搭第二套风格或使用 AI 紫渐变模板。`);
       lines.push(sk === 'auto'
-        ? '2. 动手前先定 6 行设计北极星，按 5 幕黄金叙事节拍构建首屏到收口，并加入 1 段克制的滚动叙事或真实互动切片。'
+        ? '2. 动手前先跑 match-recipe.mjs 定设计北极星，按 5 幕黄金叙事节拍构建首屏到收口，并加入 1 段克制的滚动叙事或真实互动切片。'
         : `2. 首屏骨架严格采用「${sk}」，按 5 幕黄金叙事节拍铺排，并加入 1 段克制的滚动叙事或真实互动切片。`);
     } else if (wizMode === 'app') {
-      lines.push(`请使用 ui-craft（v2.0）为「${prod}」设计并实现一套【产品工作台 / 后台】：`);
+      lines.push(`请使用 ui-craft（v4.5）为「${prod}」设计并实现一套【产品工作台 / 后台】：`);
       lines.push('1. 首屏直接露出真实核心数据与操作区，严禁放营销大横幅；补齐空态、加载态、报错态与成功反馈四态闭环。');
       lines.push(`2. 表面与色温采用「${anchor.desc}」，数字列统一 tabular-nums，表单弹窗保证键盘与焦距可用性。`);
     } else {
-      lines.push(`请使用 ui-craft（v2.0）为「${prod}」启动【3 方向防换皮探索】：`);
-      lines.push('1. 先输出 3 套在首屏骨架、主视觉类型、控件语法上最多仅允许 1 项相同的文字方向卡（拒绝亮/暗/暖换皮）。');
+      lines.push(`请使用 ui-craft（v4.5）为「${prod}」启动【3 方向防换皮探索】：`);
+      lines.push('1. 先运行 match-recipe.mjs 输出 3 套在首屏骨架、主视觉类型、控件语法上最多仅允许 1 项相同的文字方向卡（拒绝亮/暗/暖换皮）。');
       lines.push(`2. 其中主推方向可参考「${anchor.desc}」${sk !== 'auto' ? `与「${sk}」骨架` : ''}；等我确认后，再按需用 build-compare.mjs 生成离线同屏灰度对比页 compare.html。`);
     }
 
@@ -282,7 +285,7 @@
       lines.push('• 工程红线：严禁改动现有后端接口契约与核心业务逻辑，不引入冗余重型框架。');
     }
     if (wizLintEl.checked) {
-      lines.push('• 交付门禁：完成后实跑 node scripts/ui-lint.mjs --diff 验证 12 项体检清零且 0 运行时报错，并完成独立盲审验收。');
+      lines.push('• 交付门禁：完成后实跑 node scripts/ui-lint.mjs --diff --check-file 验证 20 项体检清零且 0 运行时报错，并完成独立盲审验收。');
     }
     wizOutEl.textContent = lines.join('\n');
   }
@@ -350,7 +353,7 @@
     buildWizardPrompt();
   });
   document.getElementById('btn-copy-wizard').addEventListener('click', () => {
-    copyText(wizOutEl.textContent, '已复制 ui-craft v2.0 定制口令');
+    copyText(wizOutEl.textContent, '已复制 ui-craft v4.5 定制口令');
   });
 
   document.getElementById('btn-open-reno').addEventListener('click', () => {

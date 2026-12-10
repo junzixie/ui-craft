@@ -1,8 +1,8 @@
-# ui-craft (`v4.0.0`)
+# ui-craft (`v4.5.0`)
 
 [简体中文](./README.md) | **English**
 
-**More than a prompt — a zero-dependency frontend craft toolchain that helps anyone turn vague ideas into memorable, production-grade websites and renovated UIs.** Includes 3-question onboarding, 1–10 style dials (`Variance / Motion / Density`), 8 industry presets, Living Mini-Mockup & visual-asset staging, exact landing blueprints, a zero-dependency reference URL/image sampler (`sample-reference.mjs`), plain-language revision & 5 micro-commands (`bolder / quieter / distill / harden / extract`), an **18-rule real-browser DOM linter** with 100-point `S–D` scoring & offline HTML reports, and dual-track blind visual + UX review.
+**More than a prompt — a zero-dependency frontend craft toolchain that helps anyone turn vague ideas into memorable, production-grade websites and renovated UIs.** Includes automatic `project-radar.mjs` stack sensing, `match-recipe.mjs` 39-recipe DNA selection, 3-question onboarding & 1–10 style dials (`Variance / Motion / Density`), Living Mini-Mockup & tactile physics formulas, a zero-dependency reference URL/image sampler (`sample-reference.mjs`), plain-language revision & 5 micro-commands (`bolder / quieter / distill / harden / extract`), a **20-rule real-browser Harmonization DOM linter** (`--check-file` + `--check-motion`) with 100-point `S–D` scoring & offline HTML reports, and dual-track blind visual + UX review.
 
 Compatible with **Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode**, and any `SKILL.md`-compatible coding agent. Requires only **Node.js 18+** and local Chrome/Chromium/Edge (zero npm dependencies, zero Python dependencies).
 
@@ -14,13 +14,15 @@ Compatible with **Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, Open
 
 ---
 
-## What's New in `v4.0.0`
+## What's New in `v4.5.0`
+
+0. **Project Radar & 39-Recipe DNA Matcher (`scripts/project-radar.mjs` & `scripts/match-recipe.mjs`)**: Automatically detects 0-to-1 vs brownfield React/Next/Vue/Tailwind/AntD/shadcn stacks and proposes 3 genuinely distinct A/B/C layout directions in 0.5s.
 
 1. **Beginner-Friendly Onboarding & 3 Visual Dials**: 3 quick questions + explicit `1–10` dials (`Design Variance`, `Motion Intensity`, `Visual Density`) + 8 industry presets so non-designers immediately hit the right layout skeleton and tone.
 2. **Living Visual Heroes (`references/visual-assets-and-stage.md`)**: Replaces generic icon cards and AI purple orbs with a 4-path visual-hero decision tree — **Living Mini-Mockup stages**, **6-part seamless-backdrop image prompting**, **lightweight Canvas/WebGL/SVG atmospheric layers** (`DPR <= 2`, offscreen pause), and **high-contrast editorial typography**.
 3. **Zero-Dependency Reference Sampler (`scripts/sample-reference.mjs`)**: Pass any reference URL or local image to extract real dominant colors, font families, H1/H2/body type scale, and hero metrics into `reference-profile.json` before designing.
 4. **Multi-Page Governance & 5 Micro-Commands (`references/site-and-iteration.md`)**: Persistent `PRODUCT.md` + `DESIGN.md`, cross-page freeze checklist, plain-language feedback translator, and direct verbs (`bolder`, `quieter`, `distill`, `harden`, `extract`).
-5. **18-Rule Real-Browser Linter + Dual-Track Blind Review**: Expands `ui-lint.mjs` from 14 to **18 rules** (adding `brokenMedia`, `smallTouchTarget`, `a11yBasics`, `missingFocusRing`) and pairs isolated visual review with lightweight real-browser UX walkthroughs.
+5. **20-Rule Harmonization Linter + `file:///` & Motion Gates**: Expands `ui-lint.mjs` to **20+ rules** (adding `headingHierarchyInversion`, `radiusChaos`, `headerVerticalClip`, `--check-file`, and `--check-motion`) alongside isolated visual + UX walkthroughs.
 
 ---
 

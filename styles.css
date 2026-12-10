@@ -787,9 +787,13 @@ body {
 .guide-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   margin-bottom: 12px;
+}
+.guide-head button {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .guide-head h2 {
@@ -1089,6 +1093,15 @@ body {
   }
 }
 
+@media (max-width: 720px) {
+  .stage-toolbar-left {
+    max-width: calc(100% - 116px);
+  }
+  .stage-area {
+    padding: 96px 14px 48px;
+  }
+}
+
 @media (max-width: 600px) {
   .container {
     padding: 0 16px;
@@ -1100,7 +1113,7 @@ body {
     grid-template-columns: 1fr;
   }
   .stage-area {
-    padding: 58px 14px 48px;
+    padding: 96px 12px 48px;
   }
   .nav-arrow {
     display: none;

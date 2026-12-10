@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ui-craft v4.0: zero-dependency headless Chromium/Edge screenshot & 18-rule anti-AI-slop + craft linter
+ * ui-craft v4.5: zero-dependency headless Chromium/Edge screenshot & 20-rule anti-AI-slop + Harmonization linter
  * with .ui-craftrc.json / --ignore whitelists, --click interactive state audit, --min-score CI gate,
  * and self-contained offline audit-report.html.
  * Requires Node.js 18+ (uses native WebSocket when available, or built-in RFC6455 fallback) and local Chrome/Edge.
@@ -51,6 +51,9 @@ Options:
   --wait-after-click <ms>  Settle delay after each --click action (default: 350)
   --min-score <0-100>      CI gate: exit with code 2 if craftScore < N
   --fail-on-error          CI gate: exit with code 2 if any runtime error occurs
+  --check-file             Also audit local HTML directly over file:/// protocol (catches WebGL/Canvas CORS black screens)
+  --check-motion           Capture a second desktop frame (+1100ms) and assert pixel-diff alive motion
+  --motion-gap <ms>        Delay between motion check frames in ms (default: 1100)
   --chrome <path>          Explicit Chrome/Edge executable path
   --help                   Show this help`);
 }
@@ -70,6 +73,9 @@ function parseArgs(argv) {
     waitAfterClick: 350,
     minScore: null,
     failOnError: false,
+    checkFile: false,
+    checkMotion: false,
+    motionGapMs: 1100,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -101,6 +107,12 @@ function parseArgs(argv) {
       if (Number.isFinite(n)) args.minScore = Math.max(0, Math.min(100, n));
     } else if (a === '--fail-on-error') {
       args.failOnError = true;
+    } else if (a === '--check-file') {
+      args.checkFile = true;
+    } else if (a === '--check-motion') {
+      args.checkMotion = true;
+    } else if (a === '--motion-gap' && argv[i + 1]) {
+      args.motionGapMs = Math.max(250, Number(argv[++i]) || 1100);
     } else if (a === '--chrome' && argv[i + 1]) {
       args.chrome = argv[++i];
     } else if (!a.startsWith('-') && !args.target) {
@@ -228,6 +240,7 @@ async function startStaticServerIfLocal(target) {
 
 const RULE_FIX_HINTS = {
   horizontalOverflow: 'Check fixed-width children, negative margins, or unclipped decorative elements; apply max-width: 100% and box-sizing: border-box.',
+  headerVerticalClip: 'Replace fixed height (e.g. height: 56px) on header/topbar with min-height + height: auto + flex-wrap: wrap, and add white-space: nowrap to nav links so items do not wrap vertically out of the viewport.',
   lowContrast: 'Darken foreground text or adjust background to achieve WCAG AA contrast >= 4.5:1 (>= 3:1 for large headings).',
   tinyText: 'Raise font-size to >= 11px (prefer 12px for labels/captions, 14-15px for body copy).',
   tightLineHeight: 'Set unitless line-height >= 1.5 for Chinese body copy and >= 1.25 for multiline headings/filter rows.',
@@ -248,6 +261,8 @@ const RULE_FIX_HINTS = {
   smallTouchTarget: 'Enlarge interactive mobile buttons/controls beyond WCAG 2.2 minimum (24px) to at least 36x36px (ideally 44x44px) to prevent accidental taps.',
   a11yBasics: 'Add alt attributes to visible <img> elements, aria-label/title to icon-only buttons, and maintain exactly one visible <h1> per page.',
   missingFocusRing: 'Do not strip :focus outlines globally without providing a high-contrast :focus-visible keyboard ring.',
+  headingHierarchyInversion: 'Keep the primary hero <h1> as the largest heading on the page; scale section <h2>/<h3> strictly below <h1>.',
+  radiusChaos: 'Harmonize border-radius across assembled blocks to at most 2 non-pill radius families (one for panels/cards, one for controls/buttons).',
 };
 
 function computeCraftScore(rep) {
@@ -292,7 +307,7 @@ function buildAuditHtml(report, shotBase64Map) {
           <div class="v">${d.baselineScore ?? '—'} (${escHtml(d.baselineGrade || '—')}) → <strong style="color:${gradeColor}">${report.craftScore} (${escHtml(report.craftGrade)})</strong> <span class="delta">${signScore} 分</span></div>
         </div>
         <div>
-          <div class="k">18 项体检告警变化</div>
+          <div class="k">20 项体检告警变化</div>
           <div class="v">${d.baselineIssues} → ${d.currentIssues} <span class="delta">(${signIss})</span></div>
         </div>
         <div>
@@ -317,7 +332,7 @@ function buildAuditHtml(report, shotBase64Map) {
             ${(iss.samples || []).length ? `<div class="issue-samples">${iss.samples.map((s) => `<code>${escHtml(s)}</code>`).join('')}</div>` : ''}
             ${iss.fixHint ? `<div class="issue-fix">修复建议：${escHtml(iss.fixHint)}</div>` : ''}
           </li>`).join('')}</ul>`
-      : `<div class="clean-pass">✓ 当前视口 18 项反 AI 味与工程体验规则全部 0 告警通过</div>`;
+      : `<div class="clean-pass">✓ 当前视口 20 项反 AI 味与整页和谐度规则全部 0 告警通过</div>`;
 
     const errHtml = (info.runtimeErrors || []).length
       ? `<div class="err-box"><strong>运行时报错 (${info.runtimeErrors.length})：</strong>${info.runtimeErrors.map((e) => `<code>${escHtml(e.text || e.url || JSON.stringify(e))}</code>`).join(' ')}</div>`
@@ -350,7 +365,7 @@ function buildAuditHtml(report, shotBase64Map) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ui-craft v4.0 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
+<title>ui-craft v4.5 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
 <style>
   :root{--bg:#f6f7f9;--surface:#ffffff;--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--accent:#1d4ed8;--font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
@@ -397,7 +412,7 @@ function buildAuditHtml(report, shotBase64Map) {
   <main class="wrap">
     <header class="top-bar">
       <div>
-        <p class="kicker">UI-CRAFT v4.0 · REAL BROWSER 18-RULE AUDIT REPORT</p>
+        <p class="kicker">UI-CRAFT v4.5 · REAL BROWSER 20-RULE HARMONIZATION & CRAFT AUDIT</p>
         <h1>前端反 AI 味实机体检报告</h1>
         <div class="meta">目标：${escHtml(report.target)} · 时间：${escHtml(report.timestamp)}${(report.ignoredRules || []).length ? ` · 已豁免规则：${escHtml(report.ignoredRules.join(', '))}` : ''}${(report.clicks || []).length ? ` · 交互前置点击：${escHtml(report.clicks.join(' -> '))}` : ''}</div>
       </div>
@@ -742,6 +757,35 @@ function buildAuditFn(isMobileVp) {
       severity: 'error',
       message: 'Page scrollWidth (' + root.scrollWidth + 'px) exceeds viewport (' + vw + 'px)',
       samples: culprits,
+    });
+  }
+
+  // 1b. headerVerticalClip — detect fixed-height topbars where flex items wrap vertically and get sliced off above top < -2px or below header bottom
+  const topHeaders = Array.from(document.querySelectorAll('header, [class*="topbar"], [class*="header"]')).filter((h) => {
+    if (!isVisible(h)) return false;
+    const hr = h.getBoundingClientRect();
+    return hr.top >= -4 && hr.top <= 24 && hr.height > 0 && hr.height <= 96 && hr.width >= vw * 0.7;
+  });
+  const clippedNavSamples = [];
+  for (const hdr of topHeaders) {
+    const hr = hdr.getBoundingClientRect();
+    for (const item of hdr.querySelectorAll('a, button, nav')) {
+      if (!isVisible(item)) continue;
+      const ir = item.getBoundingClientRect();
+      if (ir.width === 0 || ir.height === 0) continue;
+      if (ir.top < -2 || ir.bottom > hr.bottom + 6 || ir.right > vw + 4) {
+        clippedNavSamples.push(desc(item) + ' (rect top=' + Math.round(ir.top) + 'px, bottom=' + Math.round(ir.bottom) + 'px vs header ' + Math.round(hr.bottom) + 'px, right=' + Math.round(ir.right) + 'px)');
+        if (clippedNavSamples.length >= 3) break;
+      }
+    }
+    if (clippedNavSamples.length >= 3) break;
+  }
+  if (clippedNavSamples.length > 0) {
+    findings.push({
+      rule: 'headerVerticalClip',
+      severity: 'error',
+      message: 'Top header / navbar items are vertically clipped or overflowing fixed-height bar',
+      samples: clippedNavSamples,
     });
   }
 
@@ -1152,6 +1196,71 @@ function buildAuditFn(isMobileVp) {
     });
   }
 
+  // 19. headingHierarchyInversion (Harmonization: desktop h2/h3 must not exceed primary hero h1)
+  if (!IS_MOBILE_VP && vw >= 900) {
+    const visibleH1s = Array.from(document.querySelectorAll('h1')).filter((h) => !h.closest('dialog') && isVisible(h) && (h.textContent || '').trim().length > 0);
+    if (visibleH1s.length === 1) {
+      const h1Size = parseFloat(getComputedStyle(visibleH1s[0]).fontSize) || 0;
+      if (h1Size >= 24) {
+        const invSamples = [];
+        for (const h of document.querySelectorAll('h2, h3')) {
+          if (h.closest('dialog') || !isVisible(h) || !(h.textContent || '').trim()) continue;
+          const sz = parseFloat(getComputedStyle(h).fontSize) || 0;
+          if (sz > h1Size * 1.05) {
+            invSamples.push(desc(h) + ' (' + Math.round(sz) + 'px > h1 ' + Math.round(h1Size) + 'px)');
+            if (invSamples.length >= 4) break;
+          }
+        }
+        if (invSamples.length > 0) {
+          findings.push({
+            rule: 'headingHierarchyInversion',
+            severity: 'warn',
+            message: 'Section heading (h2/h3) renders larger than primary hero <h1> (Harmonization hierarchy inversion)',
+            samples: invSamples,
+          });
+        }
+      }
+    }
+  }
+
+  // 20. radiusChaos (Harmonization: avoid mixing >= 5 distinct non-pill corner-radius vocabularies on one page)
+  if (!IS_MOBILE_VP && vw >= 900) {
+    const rawRadii = [];
+    for (const el of document.querySelectorAll('section, article, div, aside, button, a, input, select, textarea, figure')) {
+      if (el.closest('dialog') || !isVisible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 32 || r.height < 24) continue;
+      const st = getComputedStyle(el);
+      const rad = Math.round(parseFloat(st.borderTopLeftRadius) || 0);
+      if (rad <= 0) continue;
+      // Exempt pills and circles
+      if (rad >= 999 || rad >= Math.floor(Math.min(r.width, r.height) * 0.45)) continue;
+      const bg = st.backgroundColor || '';
+      const hasBg = bg && bg !== 'transparent' && !/rgba\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*0\\s*\\)/i.test(bg);
+      const bw = parseFloat(st.borderTopWidth) || 0;
+      const bc = st.borderTopColor || '';
+      const hasBorder = bw >= 0.75 && bc && bc !== 'transparent' && !/rgba\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*0\\s*\\)/i.test(bc);
+      const hasShadow = st.boxShadow && st.boxShadow !== 'none';
+      if (!hasBg && !hasBorder && !hasShadow) continue;
+      rawRadii.push(rad);
+    }
+    const sorted = Array.from(new Set(rawRadii)).sort((a, b) => a - b);
+    const clusters = [];
+    for (const val of sorted) {
+      if (clusters.length === 0 || val - clusters[clusters.length - 1] >= 3) {
+        clusters.push(val);
+      }
+    }
+    if (clusters.length >= 5) {
+      findings.push({
+        rule: 'radiusChaos',
+        severity: 'warn',
+        message: 'Mixed corner-radius chaos (' + clusters.length + ' distinct non-pill radius families; harmonize to <= 2)',
+        samples: clusters.map((c) => c + 'px'),
+      });
+    }
+  }
+
   return findings;
 })(${Boolean(isMobileVp)})`;
 }
@@ -1233,7 +1342,28 @@ async function run() {
 
     let activeSize = 'init';
     const errorsBySize = {};
-    for (const s of args.sizes) errorsBySize[s] = [];
+    const fontWarningsBySize = {};
+    const reqMeta = new Map();
+    const FONT_CDN_HOSTS = new Set([
+      'fonts.googleapis.com',
+      'fonts.gstatic.com',
+      'use.typekit.net',
+      'fonts.bunny.net',
+    ]);
+    const isExternalFontCdn = (rawUrl, resourceType) => {
+      if (!rawUrl) return false;
+      try {
+        const host = new URL(rawUrl).hostname.toLowerCase();
+        if (!FONT_CDN_HOSTS.has(host)) return false;
+        return !resourceType || resourceType === 'Font' || resourceType === 'Stylesheet';
+      } catch {
+        return false;
+      }
+    };
+    for (const s of args.sizes) {
+      errorsBySize[s] = [];
+      fontWarningsBySize[s] = [];
+    }
 
     cdp.on('Runtime.consoleAPICalled', (p) => {
       if (p.type === 'error' && errorsBySize[activeSize]) {
@@ -1243,17 +1373,43 @@ async function run() {
     });
     cdp.on('Runtime.exceptionThrown', (p) => {
       if (errorsBySize[activeSize]) {
-        errorsBySize[activeSize].push({ type: 'exception', text: p.exceptionDetails?.text || 'Uncaught exception' });
+        errorsBySize[activeSize].push({
+          type: 'exception',
+          text: p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || 'Uncaught exception',
+        });
+      }
+    });
+    cdp.on('Network.requestWillBeSent', (p) => {
+      if (p.requestId && p.request?.url) {
+        reqMeta.set(p.requestId, { url: p.request.url, resourceType: p.type || '' });
       }
     });
     cdp.on('Network.responseReceived', (p) => {
       if (p.response?.status >= 400 && !String(p.response.url || '').endsWith('/favicon.ico') && errorsBySize[activeSize]) {
-        errorsBySize[activeSize].push({ type: 'http', status: p.response.status, url: p.response.url });
+        const entry = { type: 'http', status: p.response.status, url: p.response.url, resourceType: p.type || '' };
+        if (isExternalFontCdn(p.response.url, p.type)) {
+          fontWarningsBySize[activeSize].push(entry);
+        } else {
+          errorsBySize[activeSize].push(entry);
+        }
       }
     });
     cdp.on('Network.loadingFailed', (p) => {
       if (!p.canceled && errorsBySize[activeSize]) {
-        errorsBySize[activeSize].push({ type: 'network', text: p.errorText || 'load failed' });
+        const meta = reqMeta.get(p.requestId) || {};
+        const urlStr = meta.url || '';
+        const resType = p.type || meta.resourceType || '';
+        const entry = {
+          type: 'network',
+          text: p.errorText || 'load failed',
+          ...(urlStr ? { url: urlStr } : {}),
+          ...(resType ? { resourceType: resType } : {}),
+        };
+        if (isExternalFontCdn(urlStr, resType)) {
+          fontWarningsBySize[activeSize].push(entry);
+        } else {
+          errorsBySize[activeSize].push(entry);
+        }
       }
     });
 
@@ -1274,7 +1430,7 @@ async function run() {
       await cdp.send('Page.navigate', { url });
       await Promise.race([loadDone, new Promise((r) => setTimeout(r, 10000))]);
       await cdp.send('Runtime.evaluate', {
-        expression: `(async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; })()`,
+        expression: `(async () => { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); })()`,
         awaitPromise: true,
       });
       if (args.waitMs > 0) await new Promise((r) => setTimeout(r, args.waitMs));
@@ -1296,8 +1452,31 @@ async function run() {
 
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
       shotBase64Map[size] = shot.data;
+      const shotBuf = Buffer.from(shot.data, 'base64');
       const shotPath = path.join(args.out, `${size}.png`);
-      await fs.writeFile(shotPath, Buffer.from(shot.data, 'base64'));
+      await fs.writeFile(shotPath, shotBuf);
+
+      let motionIssue = null;
+      if (args.checkMotion && size === 'desktop') {
+        await new Promise((r) => setTimeout(r, args.motionGapMs));
+        const shot2 = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        const shot2Buf = Buffer.from(shot2.data, 'base64');
+        const shot2Path = path.join(args.out, 'motion-t2.png');
+        await fs.writeFile(shot2Path, shot2Buf);
+        const h1 = crypto.createHash('sha256').update(shotBuf).digest('hex').slice(0, 12);
+        const h2 = crypto.createHash('sha256').update(shot2Buf).digest('hex').slice(0, 12);
+        const alive = h1 !== h2;
+        report.motionCheck = { alive, gapMs: args.motionGapMs, hashT1: h1, hashT2: h2, screenshotT2: shot2Path };
+        if (!alive) {
+          motionIssue = {
+            rule: 'staticHeroMotion',
+            severity: 'error',
+            message: `Desktop hero stayed pixel-identical across ${args.motionGapMs}ms (--check-motion failed)`,
+            samples: [`t1=${h1} === t2=${h2}`],
+            fixHint: 'Ensure the hero WebGL/Canvas/Three.js engine advances continuously from frame 1 (and is not stalled or blocked).',
+          };
+        }
+      }
 
       let thumbPath = null;
       if (size === 'desktop') {
@@ -1326,9 +1505,11 @@ async function run() {
         ...iss,
         fixHint: RULE_FIX_HINTS[iss.rule] || 'Inspect DOM/CSS properties and verify against ui-craft aesthetic rules.',
       }));
+      if (motionIssue) allIssues.push(motionIssue);
       const ignoredIssues = allIssues.filter((iss) => ignoreSet.has(iss.rule));
       const issues = allIssues.filter((iss) => !ignoreSet.has(iss.rule));
       const runtimeErrors = errorsBySize[size] || [];
+      const externalFontWarnings = fontWarningsBySize[size] || [];
 
       report.viewports[size] = {
         width: vp.width,
@@ -1340,10 +1521,58 @@ async function run() {
         issues,
         ...(ignoredIssues.length ? { ignoredIssues: ignoredIssues.map((x) => x.rule) } : {}),
         runtimeErrors,
+        ...(externalFontWarnings.length ? { externalFontWarnings } : {}),
       };
       report.totalLintIssues += issues.length;
       report.totalIgnoredIssues += ignoredIssues.length;
       report.totalRuntimeErrors += runtimeErrors.length;
+    }
+
+    if (args.checkFile && !/^https?:\/\//i.test(args.target)) {
+      const absTarget = path.resolve(args.target);
+      const fileUrl = `file:///${absTarget.replace(/\\/g, '/')}`;
+      activeSize = 'fileProtocol';
+      errorsBySize.fileProtocol = [];
+      fontWarningsBySize.fileProtocol = [];
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: VIEWPORTS.desktop.width,
+        height: VIEWPORTS.desktop.height,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      const fileLoadDone = new Promise((resolve) => {
+        const handler = () => resolve();
+        cdp.on('Page.loadEventFired', handler);
+      });
+      await cdp.send('Page.navigate', { url: fileUrl });
+      await Promise.race([fileLoadDone, new Promise((r) => setTimeout(r, 8000))]);
+      await new Promise((r) => setTimeout(r, Math.max(args.waitMs, 850)));
+
+      const fShot1 = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      const fBuf1 = Buffer.from(fShot1.data, 'base64');
+      const fShotPath = path.join(args.out, 'file-protocol.png');
+      await fs.writeFile(fShotPath, fBuf1);
+
+      let fileMotionAlive = null;
+      if (args.checkMotion) {
+        await new Promise((r) => setTimeout(r, args.motionGapMs));
+        const fShot2 = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        const fBuf2 = Buffer.from(fShot2.data, 'base64');
+        const fh1 = crypto.createHash('sha256').update(fBuf1).digest('hex').slice(0, 12);
+        const fh2 = crypto.createHash('sha256').update(fBuf2).digest('hex').slice(0, 12);
+        fileMotionAlive = fh1 !== fh2;
+      }
+
+      const fileErrors = errorsBySize.fileProtocol || [];
+      report.fileProtocolCheck = {
+        url: fileUrl,
+        ok: fileErrors.length === 0 && (fileMotionAlive === null || fileMotionAlive === true),
+        errors: fileErrors,
+        ...(fileMotionAlive !== null ? { motionAlive: fileMotionAlive } : {}),
+        screenshot: fShotPath,
+      };
+      report.totalRuntimeErrors += fileErrors.length;
     }
 
     const scored = computeCraftScore(report);
@@ -1413,6 +1642,15 @@ async function run() {
     }
     console.log(`Report JSON: ${reportPath}`);
     console.log(`Report HTML: ${htmlReportPath}`);
+    if (report.motionCheck) {
+      const m = report.motionCheck;
+      console.log(`Motion check (${m.gapMs}ms): alive=${m.alive} (t1=${m.hashT1} vs t2=${m.hashT2})`);
+    }
+    if (report.fileProtocolCheck) {
+      const f = report.fileProtocolCheck;
+      console.log(`File protocol check (file:///): ok=${f.ok} | errors=${f.errors.length}${f.motionAlive !== undefined ? ` | motionAlive=${f.motionAlive}` : ''} | shot=${f.screenshot}`);
+      for (const e of f.errors.slice(0, 3)) console.log(`    * [${e.type}] ${e.text || e.url || ''}`);
+    }
 
     const gateFailed = [];
     if (minScore !== null && report.craftScore < minScore) {
@@ -1420,6 +1658,12 @@ async function run() {
     }
     if (failOnError && report.totalRuntimeErrors > 0) {
       gateFailed.push(`${report.totalRuntimeErrors} runtime error(s) with --fail-on-error`);
+    }
+    if (report.motionCheck && !report.motionCheck.alive) {
+      gateFailed.push('desktop hero motion stalled (--check-motion)');
+    }
+    if (report.fileProtocolCheck && !report.fileProtocolCheck.ok) {
+      gateFailed.push(`file:/// protocol check failed (${report.fileProtocolCheck.errors.length} error(s))`);
     }
     if (gateFailed.length) {
       console.error(`CI GATE FAILED: ${gateFailed.join('; ')}`);

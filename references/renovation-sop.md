@@ -18,17 +18,22 @@
 
 ---
 
-## Step 1：基线取证与工程盘点（只读，快速）
+## Step 1：项目雷达自动扫描与基线取证（只读，快速）
 
-1. **留基线截图**：先对当前运行页面跑一遍体检，作为改造前对比基准：
+1. **先跑项目雷达（自动识别框架、UI 库、AI 味病灶与施工档位）**：
+   ```bash
+   node "<skill>/scripts/project-radar.mjs" <项目目录> --intent "<用户改造要求>"
+   ```
+   若目标属于 React / Next.js / Vue / Tailwind / AntD / Element / shadcn 工程，同时查阅 [真实生产框架高定改造实战手册](framework-recipes.md) 里的类名替换表、组件库 Token 覆写与 WebGL2/Three.js 安全挂载范式。
+2. **留基线截图**：先对当前运行页面跑一遍体检，作为改造前对比基准：
    ```bash
    node "<skill>/scripts/ui-lint.mjs" <当前页面URL> --out <临时目录>/baseline
    ```
-2. **盘点样式源头**：只读扫描项目以下关键位置：
+3. **盘点样式源头**：只读扫描项目以下关键位置：
    - 全局样式 / CSS Variables（如 `globals.css`, `tokens.css`, `theme.css`）
    - `tailwind.config.*` 里的色板、圆角、阴影、字体配置
    - 共享基础组件（`Button`, `Card`, `Input`, `Table`, `Badge`, `Modal`）
-3. **诊断三宗罪**：对照 `baseline/desktop.png` 与 `report.json` 列出当前页面最致命的问题（常见重灾区：套娃边框阴影卡、满屏状态彩色胶囊、中文字重全粗体/行高过挤、表头与指标数字未对齐、首屏被大横幅挤掉）。
+4. **诊断三宗罪**：对照 `baseline/desktop.png` 与 `report.json` 列出当前页面最致命的问题（常见重灾区：套娃边框阴影卡、满屏状态彩色胶囊、中文字重全粗体/行高过挤、表头与指标数字未对齐、首屏被大横幅挤掉）。
 
 ---
 
@@ -55,8 +60,9 @@
 
 ---
 
-## Step 4：前后对比验收
+## Step 4：Harmonization 统一洗皮与前后对比验收
 
-1. 改造后重跑 `ui-lint.mjs` 到 `<临时目录>/after`：确认所有机器 `issues` 清零。
-2. 对比 `baseline/desktop.png` 与 `after/desktop.png`、`mobile.png`：逐一核对是否保留了所有业务字段与交互可用性，且核心功能（提交、筛选、保存刷新）仍走得通。
-3. **L2 / L3 翻新** 交付前派发独立盲审子 Agent（走“存量翻新对齐模式，不打分”，把项目锁定规范/Token 一并交给评审者）。
+1. **Harmonization 统一洗皮清点**：凡给老页面新增/替换区块，必须以**宿主工程原有规范为大**，统一核对：节标题字阶唯一且不倒挂大于主 `h1`、非胶囊圆角 ≤ 2 族、主容器宽一致、折下不放挂载即播动画、全量尊重 `prefers-reduced-motion`。
+2. 改造后重跑 `ui-lint.mjs`（20 项规则）到 `<临时目录>/after`：确认所有机器 `issues` 清零（可加 `--diff <基线>/report.json` 输出分数跃升报告）。
+3. 对比 `baseline/desktop.png` 与 `after/desktop.png`、`mobile.png`：逐一核对是否保留了所有业务字段与交互可用性，且核心功能（提交、筛选、保存刷新）仍走得通。
+4. **L2 / L3 翻新** 交付前派发独立盲审子 Agent（走“存量翻新对齐模式，不打分”，把项目锁定规范/Token 一并交给评审者）。

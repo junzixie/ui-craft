@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ui-craft · 前端优化 Skill 与实机作品画廊</title>
+<title>ui-craft v4.5 · 前端自适应优化 Skill 与实机作品画廊</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='4' fill='%23ffffff' stroke='%23111827' stroke-width='2'/%3E%3Cline x1='9' y1='2' x2='9' y2='22' stroke='%23111827' stroke-width='1.6'/%3E%3Crect x='12' y='6' width='7' height='6' fill='%231d4ed8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -37,7 +38,7 @@
         <span class="onboard-sep">→</span>
         <span>② 点右上角 <strong>可视化口令生成器</strong> 复制满分指令</span>
         <span class="onboard-sep">→</span>
-        <span>③ 跑 <code>ui-lint.mjs</code> 拿 18 项实机体检 S 级报告</span>
+        <span>③ 跑 <code>ui-lint.mjs</code> 拿 20 项实机体检 S 级报告</span>
       </div>
       <button class="btn-mini" type="button" id="btn-dismiss-onboard">知道了</button>
     </section>
@@ -58,11 +59,11 @@
       <!-- Card 1: Dual Mode Router -->
       <article class="feat-card">
         <div class="feat-kicker">
-          <span>ui-craft v4.0</span>
+          <span>ui-craft v4.5</span>
           <span>存量翻新 × 艺术落地页</span>
         </div>
         <h2>让界面告别 AI 味。</h2>
-        <p class="feat-desc">融合「3 维旋钮与活产品微缩舞台」「存量 L1/L2/L3 源头翻新」「参考站采样器」与「20 款动效」，内置 18 项实机体检与离线 HTML 报告。</p>
+        <p class="feat-desc">融合「项目雷达 + 39 套基因库」「存量 L1/L2/L3 源头翻新」「参考站采样器」与「原生触觉物理微交互」，内置 20 项和谐度实机体检与离线 HTML 报告。</p>
         <div class="cmd-block">
           <div class="cmd-label">存量去 AI 味翻新（推荐 L2）</div>
           <div class="cmd-row">
@@ -114,10 +115,10 @@
       <article class="feat-card">
         <div class="feat-kicker">
           <span>原生 CSS 动效</span>
-          <span>18 项体检 100/S</span>
+          <span>20 项体检 100/S</span>
         </div>
         <h2>原生手感，不加一克重框架</h2>
-        <p class="feat-desc">指数减速曲线配合连续滑块与克制微反馈，每件入库作品均须通过无头浏览器 18 项体检与回归校准。</p>
+        <p class="feat-desc">指数减速曲线配合连续滑块与克制微反馈，每件入库作品均须通过无头浏览器 20 项和谐度体检与双协议核验。</p>
         <div class="motion-demo">
           <div class="seg-track" role="tablist" aria-label="动效曲线切换演示">
             <div class="seg-thumb" id="seg-thumb"></div>
@@ -141,7 +142,7 @@
     <section class="gallery-section">
       <div class="gallery-head">
         <h1>实机作品画廊</h1>
-        <span class="gallery-count" id="gallery-count">共 8 件 · 点击卡片进入全屏实机交互台</span>
+        <span class="gallery-count" id="gallery-count">共 9 件 · 点击卡片进入全屏实机交互台</span>
       </div>
       <div class="gallery-grid" id="gallery-grid"></div>
     </section>
@@ -153,7 +154,7 @@
       <div class="stage-area">
         <div class="stage-toolbar-left">
           <button class="tool-btn" type="button" id="btn-close-preview">返回画廊 (Esc)</button>
-          <span class="tool-sep" id="modal-index">1 / 6</span>
+          <span class="tool-sep" id="modal-index">1 / 9</span>
           <button class="tool-btn active" type="button" id="btn-vp-desktop">电脑 1440</button>
           <button class="tool-btn" type="button" id="btn-vp-mobile">手机 390</button>
           <button class="tool-btn" type="button" id="btn-gray-mode">灰度看骨架</button>
@@ -200,7 +201,7 @@
           </div>
         </div>
         <div class="sidebar-foot">
-          <a class="btn-solid full-btn" id="btn-open-standalone" href="#" target="_blank" rel="noopener">在新窗口打开实机页面 ↗</a>
+          <a class="btn-solid full-btn" id="btn-open-standalone" href="works/kanso-audio/index.html" target="_blank" rel="noopener">在新窗口打开实机页面 ↗</a>
         </div>
       </aside>
     </div>
@@ -213,7 +214,7 @@
         <h2 id="guide-title">如何把新做好的网站粘贴到画廊上？</h2>
         <button class="btn-ghost" type="button" id="btn-close-guide">关闭</button>
       </div>
-      <p class="guide-lead">画廊与作品完全解耦。任何单页或多页静态网站，只要两步即可自动截封面、过 12 项体检并挂进首页：</p>
+      <p class="guide-lead">画廊与作品完全解耦。任何单页或多页静态网站，只要两步即可自动截封面、过 20 项体检并挂进首页：</p>
       <ol class="guide-steps">
         <li>将你做好的网页放进 <code>works/&lt;项目名&gt;/index.html</code>（附带的 CSS/JS/图片放同一目录）。</li>
         <li>在画廊根目录运行内置收录脚本：</li>
@@ -222,7 +223,7 @@
         <pre id="guide-cmd">node scripts/add-work.mjs works/my-site --title "我的新站点" --category "官网" --archetype "瑞士编辑精度" --skeleton "通栏堆叠" --north-star "设计一句话" --prompt "生成提示词"</pre>
       </div>
       <div class="guide-foot">
-        <span>脚本会自动用无头浏览器实拍 <code>cover.png</code>、验证 12 项体检清零，并更新 <code>manifest.json</code>。</span>
+        <span>脚本会自动用无头浏览器实拍 <code>cover.png</code>、验证 20 项体检清零，并更新 <code>manifest.json</code>。</span>
         <button class="btn-solid" type="button" id="btn-copy-guide">复制收录命令</button>
       </div>
     </div>
@@ -233,7 +234,7 @@
     <div class="wizard-dialog">
       <div class="guide-head">
         <div>
-          <h2 id="wizard-title">ui-craft v2.0 可视化口令生成器</h2>
+          <h2 id="wizard-title">ui-craft v4.5 可视化口令生成器</h2>
           <p class="wizard-sub">选好任务模式、视觉世界观与首屏骨架，一键生成零废话的满分执行口令，直接粘贴给 AI 编程工具。</p>
         </div>
         <button class="btn-ghost" type="button" id="btn-close-wizard">关闭</button>
@@ -275,7 +276,7 @@
           <div class="wiz-checks">
             <label class="wiz-check">
               <input type="checkbox" id="wiz-lint" checked>
-              <span>强制过 12 项 ui-lint.mjs 真浏览器体检 + 盲审验收</span>
+              <span>强制过 20 项 ui-lint.mjs 真浏览器体检 + 盲审验收</span>
             </label>
             <label class="wiz-check">
               <input type="checkbox" id="wiz-safe" checked>

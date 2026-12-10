@@ -2,3 +2,17 @@
 .DS_Store
 Thumbs.db
 *.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+admin.token
+account_profiles/
+login_states/
+node_modules/
+.venv/
+venv/
+.next/
+dist/
+build/

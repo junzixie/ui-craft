@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ui-craft v3.0 · 8 套视觉世界观与实时 Design Token 实验室</title>
+<title>ui-craft v4.5 · 8 套视觉世界观与实时 Design Token 实验室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='4' fill='%23ffffff' stroke='%23111827' stroke-width='2'/%3E%3Cline x1='9' y1='2' x2='9' y2='22' stroke='%23111827' stroke-width='1.6'/%3E%3Crect x='12' y='6' width='7' height='6' fill='%231d4ed8'/%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#f5f6f8;--surface:#ffffff;--muted-bg:#eceff3;--ink:#111827;--muted:#4b5563;
@@ -122,11 +123,11 @@
   <header class="header">
     <div class="header-in">
       <a class="brand" href="index.html">
-        <span>ui-craft v3.0</span>
+        <span>ui-craft v4.5</span>
         <span class="brand-sub">视觉世界观与 Design Token 实验室</span>
       </a>
       <nav class="nav-links" aria-label="主导航">
-        <a href="index.html">8 套实机画廊</a>
+        <a href="index.html">9 套实机画廊</a>
         <a href="tokens.html" class="active">实时 Token 实验室</a>
         <a href="benchmark.html">无 Skill vs ui-craft 实证</a>
         <a href="motioncraft/index.html">44 款动效台</a>
@@ -216,7 +217,7 @@
 
         <div class="pv-kpis">
           <div class="pv-kpi">
-            <div class="pv-kpi-k">最近 14 项体检得分</div>
+            <div class="pv-kpi-k">最近 20 项体检得分</div>
             <div class="pv-kpi-v">100 / S</div>
             <div class="pv-kpi-sub">桌面与手机双端 0 告警</div>
           </div>
@@ -259,7 +260,7 @@
               <div class="pv-field">
                 <label for="pv-input-stage">当前阶段</label>
                 <select id="pv-input-stage">
-                  <option value="已通过 14 项体检">已通过 14 项体检</option>
+                  <option value="已通过 20 项体检">已通过 20 项体检</option>
                   <option value="待跑基线截图">待跑基线截图</option>
                   <option value="盲审复核中">盲审复核中</option>
                 </select>
@@ -297,10 +298,10 @@
       let exportFmt = 'css';
 
       const rows = [
-        { name: 'SaaS 营销页 L2 翻新', status: '已通过 14 项体检', dur: '1.42 s' },
-        { name: '运营工作台去套娃改造', status: '已通过 14 项体检', dur: '1.18 s' },
-        { name: 'Solaris 影像软件发布页', status: '已通过 14 项体检', dur: '1.51 s' },
-        { name: 'MotionCraft 44 款动效台', status: '已通过 14 项体检', dur: '1.37 s' },
+        { name: 'SaaS 营销页 L2 翻新', status: '已通过 20 项体检', dur: '1.42 s' },
+        { name: '运营工作台去套娃改造', status: '已通过 20 项体检', dur: '1.18 s' },
+        { name: 'Solaris 影像软件发布页', status: '已通过 20 项体检', dur: '1.51 s' },
+        { name: 'MotionCraft 44 款动效台', status: '已通过 20 项体检', dur: '1.37 s' },
       ];
 
       const toastEl = document.getElementById('toast');
@@ -326,12 +327,12 @@
         const w = activeWv;
         const fg = bestTextOn(customAccent);
         if (exportFmt === 'css') {
-          return `/* ui-craft v3.0 Design Tokens · ${w.name} (${w.en}) */\n:root {\n  --bg: ${w.bg};\n  --surface: ${w.surface};\n  --ink: ${w.ink};\n  --muted: ${w.muted};\n  --line: ${w.line};\n  --accent: ${customAccent};\n  --accent-fg: ${fg};\n  --radius: ${radiusPx}px;\n  --space-panel: ${padPx}px;\n  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);\n}`;
+          return `/* ui-craft v4.5 Design Tokens · ${w.name} (${w.en}) */\n:root {\n  --bg: ${w.bg};\n  --surface: ${w.surface};\n  --ink: ${w.ink};\n  --muted: ${w.muted};\n  --line: ${w.line};\n  --accent: ${customAccent};\n  --accent-fg: ${fg};\n  --radius: ${radiusPx}px;\n  --space-panel: ${padPx}px;\n  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);\n}`;
         }
         if (exportFmt === 'tailwind') {
           return `/* Tailwind CSS v4 @theme · ${w.name} (${w.en}) */\n@import "tailwindcss";\n\n@theme {\n  --color-canvas: ${w.bg};\n  --color-surface: ${w.surface};\n  --color-ink: ${w.ink};\n  --color-muted: ${w.muted};\n  --color-accent: ${customAccent};\n  --color-accent-fg: ${fg};\n  --radius-card: ${radiusPx}px;\n  --spacing-panel: ${padPx}px;\n}`;
         }
-        return `# DESIGN.md · ${w.name} (${w.en})\n\n- 视觉世界观：${w.name}（${w.note}）\n- 底色 / 表面：${w.bg} / ${w.surface}\n- 主墨 / 次墨：${w.ink} / ${w.muted}\n- 强调色 / 按钮字色：${customAccent} / ${fg}\n- 圆角与密度：圆角 ${radiusPx}px，面板内边距 ${padPx}px\n\n## 直接粘贴给 AI 的 ui-craft v3.0 执行口令\n请使用 ui-craft（v3.0）严格按上述「${w.name}」Design Token 落地本页面：\n1. 零紫蓝渐变、零 4 边套娃框、零装饰圆点，数字列统一 font-weight: 400 + tabular-nums。\n2. 完成后实跑 node scripts/ui-lint.mjs 验证 14 项体检达到 S 级（0 告警、0 运行报错）并生成 audit-report.html。`;
+        return `# DESIGN.md · ${w.name} (${w.en})\n\n- 视觉世界观：${w.name}（${w.note}）\n- 底色 / 表面：${w.bg} / ${w.surface}\n- 主墨 / 次墨：${w.ink} / ${w.muted}\n- 强调色 / 按钮字色：${customAccent} / ${fg}\n- 圆角与密度：圆角 ${radiusPx}px，面板内边距 ${padPx}px\n\n## 直接粘贴给 AI 的 ui-craft v4.5 执行口令\n请使用 ui-craft（v4.5）严格按上述「${w.name}」Design Token 落地本页面：\n1. 零紫蓝渐变、零 4 边套娃框、零装饰圆点，数字列统一 font-weight: 400 + tabular-nums。\n2. 完成后实跑 node scripts/ui-lint.mjs --check-file 验证 20 项体检达到 S 级（0 告警、0 运行报错）并生成 audit-report.html。`;
       }
 
       function applyTheme() {
@@ -386,7 +387,7 @@
         tb.querySelectorAll('tr').forEach((tr) => {
           tr.addEventListener('click', () => {
             const idx = Number(tr.dataset.idx);
-            const cycle = ['已通过 14 项体检', '盲审复核中', '待跑基线截图'];
+            const cycle = ['已通过 20 项体检', '盲审复核中', '待跑基线截图'];
             rows[idx].status = cycle[(cycle.indexOf(rows[idx].status) + 1) % cycle.length];
             renderRows();
           });

@@ -52,7 +52,7 @@
     background: var(--accent);
     color: #ffffff;
     padding: 9px 18px;
-    border-radius: 3px;
+    border-radius: 2px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
@@ -117,24 +117,28 @@
   .seg-group {
     display: inline-flex;
     background: var(--bg);
-    padding: 4px;
-    border-radius: 4px;
-    gap: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 2px;
+    overflow: hidden;
   }
   .seg-btn {
     appearance: none;
     border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
     background: transparent;
     color: var(--ink-2);
-    padding: 8px 14px;
+    padding: 8px 16px;
     font-size: 13px;
-    border-radius: 3px;
+    letter-spacing: 0.02em;
     cursor: pointer;
     transition: color 150ms, background 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .seg-btn:last-child { border-right: 0; }
+  .seg-btn:hover { color: var(--ink); }
   .seg-btn.active {
     background: var(--surface-hi);
     color: #ffffff;
+    box-shadow: inset 0 -2px 0 var(--accent-bright);
   }
 
   .gain-wrap {
@@ -144,17 +148,80 @@
     font-size: 13px;
     color: var(--ink-2);
   }
+  .gain-track-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 196px;
+  }
   .gain-val {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     color: var(--accent-bright);
-    min-width: 58px;
+    min-width: 64px;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  input[type="range"] {
-    width: 160px;
-    accent-color: #fb923c;
+  .studio-fader {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    background: transparent;
     cursor: pointer;
+  }
+  .studio-fader:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 3px;
+  }
+  .studio-fader::-webkit-slider-runnable-track {
+    height: 2px;
+    border-radius: 0;
+    background: linear-gradient(
+      to right,
+      var(--accent-bright) 0%,
+      var(--accent-bright) var(--slider-progress, 81.25%),
+      rgba(255, 255, 255, 0.18) var(--slider-progress, 81.25%),
+      rgba(255, 255, 255, 0.18) 100%
+    );
+  }
+  .studio-fader::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 18px;
+    margin-top: -8px;
+    border-radius: 1px;
+    background: #f4f5f6;
+    border: 1px solid #0b0c0e;
+    box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.45);
+  }
+  .studio-fader::-moz-range-track {
+    height: 2px;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .studio-fader::-moz-range-progress {
+    height: 2px;
+    border-radius: 0;
+    background: var(--accent-bright);
+  }
+  .studio-fader::-moz-range-thumb {
+    width: 8px;
+    height: 18px;
+    border-radius: 1px;
+    background: #f4f5f6;
+    border: 1px solid #0b0c0e;
+    box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.45);
+  }
+  .fader-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
   }
 
   .specs {
@@ -208,10 +275,14 @@
   }
   @media (max-width: 520px) {
     .wrap { padding: 0 18px; }
-    .nav-link { display: none; }
+    .nav-link, .brand-sub { display: none; }
+    .brand, .btn-order { white-space: nowrap; }
     .hero { padding: 28px 0 20px; }
     .specs { grid-template-columns: 1fr; gap: 16px; }
     .controls-bar { flex-direction: column; align-items: stretch; }
+    .seg-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .seg-btn { padding: 8px 6px; text-align: center; }
+    .gain-track-col { flex: 1; width: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     .btn-order, .seg-btn, .toast { transition: opacity 140ms linear; transform: none; }
@@ -282,7 +353,12 @@
           </div>
           <div class="gain-wrap">
             <label for="gain-slider">衰减刻度</label>
-            <input id="gain-slider" type="range" min="-24" max="0" step="0.5" value="-4.5">
+            <div class="gain-track-col">
+              <input id="gain-slider" class="studio-fader" type="range" min="-24" max="0" step="0.5" value="-4.5">
+              <div class="fader-ticks" aria-hidden="true">
+                <span>-24</span><span>-16</span><span>-8</span><span>0 dB</span>
+              </div>
+            </div>
             <span class="gain-val" id="gain-readout">-4.5 dB</span>
           </div>
         </div>
@@ -367,6 +443,8 @@
       const txt = `${num.toFixed(1)} dB`;
       readout.textContent = txt;
       oledDb.textContent = txt;
+      const pct = ((num + 24) / 24) * 100;
+      slider.style.setProperty('--slider-progress', `${pct.toFixed(2)}%`);
       const deg = ((num + 24) / 24) * 240 - 120;
       const rad = (deg - 90) * (Math.PI / 180);
       const x2 = 642 + Math.cos(rad) * 31;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ui-craft v4.0 — Two-Sided Calibration & Regression Suite (11 cases)
+ * ui-craft v4.5 — Two-Sided Calibration & Regression Suite (12 cases)
  * Verifies:
  *   1. Recall (Known-Bad AI slop & v4.0 engineering defect pages fail CI gate & trigger expected rules)
  *   2. Whitelist precision (--allow-brand-purple / --config .ui-craftrc.json suppresses targeted rules cleanly)
@@ -106,6 +106,43 @@ const SYNTHETIC_V4_GOOD_HTML = `<!doctype html>
 </body>
 </html>`;
 
+const SYNTHETIC_V45_HARMONIZATION_BAD_HTML = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v4.5 Harmonization Defect Fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", system-ui, sans-serif; background: #ffffff; color: #141416; line-height: 1.65; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 24px; }
+  h1 { font-size: 36px; font-weight: 500; margin: 0 0 16px; }
+  h2.giant-sub { font-size: 56px; font-weight: 500; margin: 28px 0 16px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .box { width: 140px; height: 90px; padding: 12px; background: #f3f2ee; border: 1px solid #d4d3ce; }
+  .r1 { border-radius: 3px; }
+  .r2 { border-radius: 8px; }
+  .r3 { border-radius: 13px; }
+  .r4 { border-radius: 20px; }
+  .r5 { border-radius: 28px; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>首屏正常大小主标题</h1>
+    <p>本页面故意模拟多区块未统一洗皮导致的字阶倒挂（二级标题远大于主标题）与 5 种圆角混用缺陷。</p>
+    <h2 class="giant-sub">折下二级标题倒挂比主标题还大</h2>
+    <div class="row">
+      <div class="box r1">圆角 3px</div>
+      <div class="box r2">圆角 8px</div>
+      <div class="box r3">圆角 13px</div>
+      <div class="box r4">圆角 20px</div>
+      <div class="box r5">圆角 28px</div>
+    </div>
+  </main>
+</body>
+</html>`;
+
 async function main() {
   const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'ui-craft-eval-'));
   const results = [];
@@ -113,8 +150,10 @@ async function main() {
   try {
     const badFixturePath = path.join(tmpRoot, 'v4-bad.html');
     const goodFixturePath = path.join(tmpRoot, 'v4-good.html');
+    const harmBadPath = path.join(tmpRoot, 'v45-harm-bad.html');
     await fs.writeFile(badFixturePath, SYNTHETIC_V4_BAD_HTML, 'utf8');
     await fs.writeFile(goodFixturePath, SYNTHETIC_V4_GOOD_HTML, 'utf8');
+    await fs.writeFile(harmBadPath, SYNTHETIC_V45_HARMONIZATION_BAD_HTML, 'utf8');
 
     const cases = [];
     if (GALLERY_ROOT) {
@@ -216,7 +255,7 @@ async function main() {
         },
       },
       {
-        name: 'Precision-10 (v4.0): clean synthetic page passes all 18 rules at 100/S',
+        name: 'Precision-10 (v4.5): clean synthetic page passes all 20 rules at 100/S',
         targetAbs: goodFixturePath,
         args: ['--min-score', '100', '--fail-on-error'],
         check: (res) => {
@@ -224,9 +263,19 @@ async function main() {
           return { ok, detail: `exit=${res.status}, score=${res.report?.craftScore} (${res.report?.craftGrade}), issues=${res.report?.totalLintIssues}` };
         },
       },
+      {
+        name: 'Recall-12 (v4.5): Harmonization defects trigger headingHierarchyInversion + radiusChaos',
+        targetAbs: harmBadPath,
+        args: ['--sizes', 'desktop', '--min-score', '95'],
+        check: (res) => {
+          const rules = allRuleIds(res.report);
+          const ok = res.status === 2 && rules.has('headingHierarchyInversion') && rules.has('radiusChaos');
+          return { ok, detail: `exit=${res.status}, score=${res.report?.craftScore}, rules=[${[...rules].join(',')}]` };
+        },
+      },
     );
 
-    console.log(`=== ui-craft v4.0 Calibration Regression Suite (${cases.length + 1} cases) ===\n`);
+    console.log(`=== ui-craft v4.5 Calibration Regression Suite (${cases.length + 1} cases) ===\n`);
     for (let i = 0; i < cases.length; i++) {
       const c = cases[i];
       const outDir = path.join(tmpRoot, `case-${i + 1}`);
