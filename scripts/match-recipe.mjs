@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * ui-craft v4.4 / ui-craft-pro v3.3 / ui-craft-motion v2.4
- * Smart 36-Recipe Design-DNA Matcher (zero-dependency Node.js 18+)
- * Matches any user intent against the 36 verified 100/S design recipes and enforces
+ * ui-craft v4.6.0 / ui-craft-pro v3.5.0 / ui-craft-motion v2.6.0
+ * Smart 39-Recipe Design-DNA Matcher (zero-dependency Node.js 18+)
+ * Matches any user intent against the 39 verified 100/S design recipes and enforces
  * skeleton & tonal diversity to generate 3 genuinely distinct A / B / C direction cards.
  */
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -163,21 +164,30 @@ async function run() {
     usedTiers.add(pick.tier);
   }
 
-  const cards = chosen.map((r, idx) => ({
-    option: String.fromCharCode(65 + idx),
-    id: r.id,
-    title: r.title,
-    tier: r.tier,
-    theme: r.theme,
-    skeleton: r.skeleton,
-    zeroImg: r.zeroImg,
-    motionLevel: r.motionLevel,
-    palette: r.palette,
-    engine: r.engine,
-    showcasePath: r.showcasePath,
-    summary: r.summary,
-    matchScore: r._score,
-  }));
+  const cards = chosen.map((r, idx) => {
+    const localShowcaseAbs = path.resolve(__dirname, '../..', r.showcasePath || '');
+    const allowLocalProRef = args.tier !== 'base' || !(r.showcasePath || '').startsWith('ui-craft-pro/');
+    const showcaseAvailableLocally = Boolean(r.showcasePath) && allowLocalProRef && existsSync(localShowcaseAbs);
+    const showcaseDisplay = showcaseAvailableLocally
+      ? r.showcasePath
+      : `https://junzixie.github.io/ui-craft/ (在线画廊参考 · 配方 ID: ${r.id}，按上方骨架与色板配方落地)`;
+    return {
+      option: String.fromCharCode(65 + idx),
+      id: r.id,
+      title: r.title,
+      tier: r.tier,
+      theme: r.theme,
+      skeleton: r.skeleton,
+      zeroImg: r.zeroImg,
+      motionLevel: r.motionLevel,
+      palette: r.palette,
+      engine: r.engine,
+      showcasePath: showcaseDisplay,
+      showcaseAvailableLocally,
+      summary: r.summary,
+      matchScore: r._score,
+    };
+  });
 
   if (args.json) {
     console.log(JSON.stringify({ query: args.query, tier: args.tier, theme: args.theme, directions: cards }, null, 2));

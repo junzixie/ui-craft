@@ -1,8 +1,8 @@
-# Open Media Sources & Attribution
+# Media Sources & Attribution
 
-| File | Title | License | Credit | Source URL |
+| File | Title | License | Credit | Source |
 | :--- | :--- | :--- | :--- | :--- |
-| `hyogo-spiral.jpg` | Hyogo Prefectural Museum of Art Spiral Staircase (Kobe) | CC BY-SA 4.0 | Daniel Lu (User:dllu) / Wikimedia Commons | https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Hyogo_Prefectural_Museum_of_Art_spiral_staircase_Kobe_2026_dllu.jpg/1920px-Hyogo_Prefectural_Museum_of_Art_spiral_staircase_Kobe_2026_dllu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail |
-| `vitra-pavilion.jpg` | Vitra Conference Pavilion (Weil am Rhein) | CC BY-SA 3.0 | Till Niermann / Wikimedia Commons | https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Vitra_Conference_Pavilion_1.jpg/1920px-Vitra_Conference_Pavilion_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail |
-| `lee-ufan-court.jpg` | Lee Ufan Museum Concrete Courtyard (Naoshima) | CC BY-SA 3.0 | 松岡明芳 / Wikimedia Commons | https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Lee_U-Fan_museum_%E6%9D%8E%E7%A6%B9%E7%85%A5%E7%BE%8E%E8%A1%93%E9%A4%A8_%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%A6%99%E5%B7%9D%E9%83%A1%E7%9B%B4%E5%B3%B6%E7%94%BA%E5%AD%97%E5%80%89%E6%B5%A6_PC192991.jpg/1920px-Lee_U-Fan_museum_%E6%9D%8E%E7%A6%B9%E7%85%A5%E7%BE%8E%E8%A1%93%E9%A4%A8_%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%A6%99%E5%B7%9D%E9%83%A1%E7%9B%B4%E5%B3%B6%E7%94%BA%E5%AD%97%E5%80%89%E6%B5%A6_PC192991.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail |
-| `he-stairwell.jpg` | He Art Museum Concrete Helix Stairwell (Shunde) | CC BY-SA 4.0 | Travis Zhang (traviszhang.com) / Wikimedia Commons | https://upload.wikimedia.org/wikipedia/commons/0/05/He_Art_Museum%2C_Shunde_-_concrete_stairwell.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled |
+| `hyogo-spiral.jpg` | Monolithic Concrete Spiral Staircase & Skylight Study | Proprietary / Original | Agares Studio | Original editorial asset |
+| `vitra-pavilion.jpg` | Minimalist Concrete Pavilion Courtyard Light Study | Proprietary / Original | Agares Studio | Original editorial asset |
+| `lee-ufan-court.jpg` | Meditative Monolithic Concrete Courtyard Study | Proprietary / Original | Agares Studio | Original editorial asset |
+| `he-stairwell.jpg` | Sculptural Concrete Helix Stairwell Oculus Study | Proprietary / Original | Agares Studio | Original editorial asset |

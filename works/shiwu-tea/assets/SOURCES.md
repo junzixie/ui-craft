@@ -1,5 +1,5 @@
-# Open Media Sources & Attribution
+# Media Sources & Attribution
 
-| File | Title | License | Credit | Source URL |
+| File | Title | License | Credit | Source |
 | :--- | :--- | :--- | :--- | :--- |
-| `teapot.jpg` | Chinese TeaShop (Amber Oolong Cup & Zhuni Clay Teapot) | CC BY-SA 2.0 | chadao / Flickr (via Openverse) | https://www.flickr.com/photos/32335956@N06/22039576016 |
+| `teapot.jpg` | Zhuni Clay Teapot & Amber Oolong Tea Table Study | Proprietary / Original | Agares Studio | Original editorial asset |

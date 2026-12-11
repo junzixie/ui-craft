@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * ui-craft v4.5: zero-dependency headless Chromium/Edge screenshot & 20-rule anti-AI-slop + Harmonization linter
+ * ui-craft v4.6.0: zero-dependency headless Chromium/Edge screenshot & 20-rule anti-AI-slop + Harmonization linter
  * with .ui-craftrc.json / --ignore whitelists, --click interactive state audit, --min-score CI gate,
- * and self-contained offline audit-report.html.
+ * --fix-plan machine-executable repair checklist, and self-contained offline audit-report.html.
  * Requires Node.js 18+ (uses native WebSocket when available, or built-in RFC6455 fallback) and local Chrome/Edge.
  */
 import fs from 'node:fs/promises';
@@ -54,6 +54,7 @@ Options:
   --check-file             Also audit local HTML directly over file:/// protocol (catches WebGL/Canvas CORS black screens)
   --check-motion           Capture a second desktop frame (+1100ms) and assert pixel-diff alive motion
   --motion-gap <ms>        Delay between motion check frames in ms (default: 1100)
+  --fix-plan               Emit machine-executable fix-plan.json and fix-plan.md in --out directory
   --chrome <path>          Explicit Chrome/Edge executable path
   --help                   Show this help`);
 }
@@ -76,6 +77,7 @@ function parseArgs(argv) {
     checkFile: false,
     checkMotion: false,
     motionGapMs: 1100,
+    fixPlan: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -113,6 +115,8 @@ function parseArgs(argv) {
       args.checkMotion = true;
     } else if (a === '--motion-gap' && argv[i + 1]) {
       args.motionGapMs = Math.max(250, Number(argv[++i]) || 1100);
+    } else if (a === '--fix-plan') {
+      args.fixPlan = true;
     } else if (a === '--chrome' && argv[i + 1]) {
       args.chrome = argv[++i];
     } else if (!a.startsWith('-') && !args.target) {
@@ -263,7 +267,364 @@ const RULE_FIX_HINTS = {
   missingFocusRing: 'Do not strip :focus outlines globally without providing a high-contrast :focus-visible keyboard ring.',
   headingHierarchyInversion: 'Keep the primary hero <h1> as the largest heading on the page; scale section <h2>/<h3> strictly below <h1>.',
   radiusChaos: 'Harmonize border-radius across assembled blocks to at most 2 non-pill radius families (one for panels/cards, one for controls/buttons).',
+  staticHeroMotion: 'Ensure the hero WebGL/Canvas/Three.js engine advances continuously from frame 1 without being paused or blocked.',
 };
+
+const RULE_FIX_SPECS = {
+  horizontalOverflow: {
+    title: '横向溢出 (Horizontal Overflow)',
+    actions: [
+      '为所有容器启用 `*, *::before, *::after { box-sizing: border-box; }`，并给媒体与宽块补齐 `max-width: 100%`。',
+      '排查样本元素中的固定像素宽度（`width`/`min-width`）或负 margin，改用 `min(100%, ...)` 或 `minmax(0, 1fr)`。',
+      '宽表格外层包裹 `overflow-x: auto`，避免把整页 `html/body` 撑出视口。',
+    ],
+    threshold: 'document.documentElement.scrollWidth <= window.innerWidth + 2',
+  },
+  headerVerticalClip: {
+    title: '顶栏纵向削字裁切 (Header Vertical Clip)',
+    actions: [
+      '将顶栏固定 `height` 改为 `min-height` + `height: auto`，允许窄屏 `flex-wrap: wrap`。',
+      '为导航项 `a, button` 增加 `white-space: nowrap`，避免单个菜单项纵向折行顶出顶栏边界。',
+    ],
+    threshold: 'All top header nav/link/button rects within top >= -2px, bottom <= header.bottom + 6px, right <= viewportWidth + 4px',
+  },
+  lowContrast: {
+    title: '文本对比度不足 (Low Contrast)',
+    actions: [
+      '加深浅底上的正文/辅助文字颜色（如改用 `#4e4c47` / `#141416`），或提亮深底上的辅助文字（如 `#98a3b3` / `#f1f4f8`）。',
+      '若文字叠加在背景图或渐变之上，在文字容器后加一层平滑暗化/纯化遮罩确保可读性。',
+    ],
+    threshold: 'WCAG AA contrast >= 4.5:1 for normal text, >= 3.0:1 for large text (>= 24px or >= 18.66px bold)',
+  },
+  tinyText: {
+    title: '字号过小 (< 11px)',
+    actions: [
+      '将样本元素的 `font-size` 提升至 `>= 11px`（标签/眉标建议 `12px`，正文建议 `14px–16px`）。',
+    ],
+    threshold: 'All visible non-sup/sub text nodes font-size >= 11px',
+  },
+  tightLineHeight: {
+    title: '多行行高过紧 (Tight Line-Height)',
+    actions: [
+      '将多行中文段落的无单位 `line-height` 调整为 `1.5–1.7`，英文长段落调整为 `>= 1.4`。',
+    ],
+    threshold: 'Multiline blocks line-height >= 1.4 (CJK) / >= 1.3 (non-CJK)',
+  },
+  mobileInputZoom: {
+    title: '手机输入框字号过小 (< 16px)',
+    actions: [
+      '在移动端视口下将 `input, textarea, select` 的 `font-size` 设为 `>= 16px`，防止 iOS Safari 聚焦自动缩放。',
+    ],
+    threshold: 'Mobile visible text inputs font-size >= 16px',
+  },
+  mobileSmallInput: {
+    title: '手机输入框字号过小 (< 16px)',
+    actions: [
+      '在移动端视口下将 `input, textarea, select` 的 `font-size` 设为 `>= 16px`，防止 iOS Safari 聚焦自动缩放。',
+    ],
+    threshold: 'Mobile visible text inputs font-size >= 16px',
+  },
+  stuckInvisible: {
+    title: '首屏元素透明卡死 (Stuck Invisible)',
+    actions: [
+      '确保首屏可见元素初始渲染即为 `opacity: 1`，不要依赖滚动后才触发的 `IntersectionObserver` 才显示首屏内容。',
+      '若使用入场动画，增加首屏立即激活或 `prefers-reduced-motion` 兜底逻辑。',
+    ],
+    threshold: '0 above-the-fold meaningful elements remaining at opacity: 0 after load',
+  },
+  excessiveBordersOrShadows: {
+    title: '边框/阴影盒子堆砌与套娃卡片 (Excessive Borders/Shadows)',
+    actions: [
+      '移除重复卡片外边框与重阴影，改用微妙色面差（如 `#F5F3EE` vs `#FFFFFF`）、1px 单边发丝线或留白网格分组。',
+      '禁止边框盒子内再嵌套 >= 2 个带边框/阴影子卡片。',
+    ],
+    threshold: 'Bordered/shadowed boxes in viewport <= 3 AND nested bordered parent boxes == 0',
+  },
+  aiIconSlop: {
+    title: '彩底圆圈图标堆砌 (Decorative Icon Circles)',
+    actions: [
+      '删除重复的彩底圆角小图标块，改用真实界面切片、参数表格、排印编号或克制单色发丝线列表。',
+    ],
+    threshold: 'Decorative colored icon circles in viewport < 3',
+  },
+  decoIconCircles: {
+    title: '彩底圆圈图标堆砌 (Decorative Icon Circles)',
+    actions: [
+      '删除重复的彩底圆角小图标块，改用真实界面切片、参数表格、排印编号或克制单色发丝线列表。',
+    ],
+    threshold: 'Decorative colored icon circles in viewport < 3',
+  },
+  aiStatusSlop: {
+    title: '装饰性状态圆点/胶囊堆砌 (AI Status Slop)',
+    actions: [
+      '移除纯装饰用的彩色圆点与状态胶囊标签（`span`/`div` 圆角胶囊），仅在真实实时系统遥测状态处保留必要标识。',
+    ],
+    threshold: 'Decorative status dots/pills in viewport < 2',
+  },
+  kpiWeightOveruse: {
+    title: '大号数字字重过重 (Heavy Display Numbers)',
+    actions: [
+      '将 `>= 24px` 的 KPI 数字 `font-weight` 降至 `400` 或 `500`，并启用 `font-variant-numeric: tabular-nums`。',
+    ],
+    threshold: 'Visible >= 24px numeric KPIs with font-weight >= 600 count < 3',
+  },
+  heavyDisplayNum: {
+    title: '大号数字字重过重 (Heavy Display Numbers)',
+    actions: [
+      '将 `>= 24px` 的 KPI 数字 `font-weight` 降至 `400` 或 `500`，并启用 `font-variant-numeric: tabular-nums`。',
+    ],
+    threshold: 'Visible >= 24px numeric KPIs with font-weight >= 600 count < 3',
+  },
+  heavyWeightOveruse: {
+    title: '正文粗字重滥用 (Heavy Weight Overuse)',
+    actions: [
+      '将正文与列表项 `font-weight` 统一收敛至 `400`，仅少量次级强调使用 `500`，取消大面积 `600/700` 加粗。',
+    ],
+    threshold: 'Non-heading text share with font-weight >= 600 < 35% AND >= 500 < 75%',
+  },
+  bilingualLeakage: {
+    title: '中文页夹杂装饰性英文整句 (Bilingual Leakage)',
+    actions: [
+      '删除中文段落与卡片中的装饰性英文整句，只保留真实产品名、专业术语或代码标识。',
+    ],
+    threshold: '0 decorative multi-word English filler sentences inside body copy on Chinese pages',
+  },
+  aiClicheCopy: {
+    title: 'AI 空洞口号与虚假背书数字 (AI Cliché Copy)',
+    actions: [
+      '删掉「赋能未来 / 一站式智能解决方案 / 10,000+ 企业信赖 / Lorem ipsum」等套话，替换为可验证的真实产品功能与客观参数。',
+    ],
+    threshold: '0 matches against AI cliché & vanity metric patterns',
+  },
+  aiPurpleGlow: {
+    title: 'AI 紫蓝/粉紫渐变光晕 (AI Purple Glow)',
+    actions: [
+      '移除紫色/蓝紫/粉紫渐变背景与大半径 `blur(>=28px)` 霓虹光球，回归单材质克制色板（若确为紫色品牌色，可在 `.ui-craftrc.json` 显式豁免）。',
+    ],
+    threshold: '0 generic violet/indigo/magenta gradients or neon blur orbs in viewport',
+  },
+  brokenMedia: {
+    title: '破图或图片严重拉伸变形 (Broken Media)',
+    actions: [
+      '修复失效图片路径确保 `naturalWidth > 0`，并为定高/定比 `<img>` 补上 `object-fit: cover` 或 `object-fit: contain`。',
+    ],
+    threshold: '0 visible <img> with naturalWidth === 0 and 0 images with aspect distortion >= 1.6x under object-fit: fill',
+  },
+  smallTouchTarget: {
+    title: '移动端触控热区过小 (Small Touch Target)',
+    actions: [
+      '将移动端可点击按钮/控件尺寸扩大至 `min-width: 36px; min-height: 36px`（推荐 `44x44px`），避免误触。',
+    ],
+    threshold: 'Mobile interactive controls >= 24x24px WCAG 2.2 floor (recommended >= 44x44px)',
+  },
+  a11yBasics: {
+    title: '基础无障碍与标题语义缺失 (A11y Basics)',
+    actions: [
+      '为所有可见非装饰 `<img>` 补全语义化 `alt` 属性（装饰图加 `alt=""` 或 `aria-hidden="true"`）。',
+      '为纯图标按钮/链接补充 `aria-label` 或 `title`；确保全页恰好存在 1 个可见主标题 `<h1>`。',
+    ],
+    threshold: 'All visible non-decorative imgs have alt; all icon-only controls labeled; visible <h1> count === 1',
+  },
+  missingFocusRing: {
+    title: '键盘焦点轮廓被暴力清除 (Missing Focus Ring)',
+    actions: [
+      '删除全局 `:focus { outline: none }` 或配齐高对比度 `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }`。',
+    ],
+    threshold: 'No blanket :focus outline removal without a :focus-visible replacement rule',
+  },
+  headingHierarchyInversion: {
+    title: '字阶倒挂 (Heading Hierarchy Inversion)',
+    actions: [
+      '放大首屏主标题 `<h1>` 或调小折下 `<h2>`/`<h3>`，确保任意分区标题不大于 `<h1>` 字号。',
+    ],
+    threshold: 'All visible desktop h2/h3 font-size <= h1 font-size * 1.05',
+  },
+  radiusChaos: {
+    title: '圆角体系失控 (Radius Chaos)',
+    actions: [
+      '将全页非胶囊圆角收敛为统一 CSS Token（如 `--radius-panel: 8px; --radius-control: 4px;`），至多保留 2 组圆角家族。',
+    ],
+    threshold: 'Distinct non-pill border-radius families across visible blocks < 5 (recommended <= 2)',
+  },
+  staticHeroMotion: {
+    title: '首屏动效未运行 (Static Hero Motion)',
+    actions: [
+      '检查首屏 `requestAnimationFrame` / Three.js / WebGL2 渲染循环是否在第 1 帧即启动且未被阻塞，确保相邻两帧像素存在真实变化。',
+    ],
+    threshold: 'Desktop screenshot SHA256 at T1 !== SHA256 at T2 (+motionGapMs)',
+  },
+  runtimeError: {
+    title: '页面运行时报错 / 资源 404 (Runtime Error)',
+    actions: [
+      '修复控制台报错、未捕获异常或缺失本地静态资源路径，确保所有脚本与媒体 200 加载。',
+    ],
+    threshold: 'totalRuntimeErrors === 0',
+  },
+  fileProtocolError: {
+    title: 'file:/// 本地双击打开报错 (File Protocol Error)',
+    actions: [
+      '将本地 WebGL/Canvas 纹理图片内联为同目录 `assets/textures.js`（Base64 Data URL），避免 `file:///` 协议下触发 CORS `SecurityError` 或黑屏。',
+      '离线化外部 JS 依赖至 `assets/vendor/`，确保无本地 HTTP 服务也可正常渲染与动画。',
+    ],
+    threshold: 'fileProtocolCheck.ok === true (0 errors and motionAlive !== false)',
+  },
+};
+
+function buildFixPlan(report) {
+  const byRule = new Map();
+  const upsert = (rule, severity, viewport, message, samples = []) => {
+    const spec = RULE_FIX_SPECS[rule] || {
+      title: rule,
+      actions: [RULE_FIX_HINTS[rule] || '检查对应 DOM/CSS 属性并按 ui-craft 审美宪法修正。'],
+      threshold: '0 triggered issues for this rule',
+    };
+    if (!byRule.has(rule)) {
+      byRule.set(rule, {
+        rule,
+        title: spec.title,
+        severity: severity === 'error' ? 'error' : 'warn',
+        priority: severity === 'error' ? 'P0' : 'P1',
+        affectedViewports: [],
+        observed: [],
+        samples: [],
+        fixActions: [...spec.actions],
+        acceptanceThreshold: spec.threshold,
+      });
+    }
+    const item = byRule.get(rule);
+    if (severity === 'error') {
+      item.severity = 'error';
+      item.priority = 'P0';
+    }
+    if (viewport && !item.affectedViewports.includes(viewport)) {
+      item.affectedViewports.push(viewport);
+    }
+    if (message && !item.observed.includes(message)) {
+      item.observed.push(message);
+    }
+    for (const s of samples || []) {
+      const str = String(s);
+      if (str && !item.samples.includes(str) && item.samples.length < 10) {
+        item.samples.push(str);
+      }
+    }
+  };
+
+  for (const [vp, info] of Object.entries(report.viewports || {})) {
+    for (const iss of info.issues || []) {
+      upsert(iss.rule, iss.severity || 'warn', vp, iss.message, iss.samples || []);
+    }
+    if ((info.runtimeErrors || []).length > 0) {
+      const errSamples = info.runtimeErrors.map((e) => `[${e.type}] ${e.text || e.url || JSON.stringify(e)}`);
+      upsert('runtimeError', 'error', vp, `${info.runtimeErrors.length} runtime/network error(s) detected on ${vp}`, errSamples);
+    }
+  }
+
+  if (report.fileProtocolCheck && !report.fileProtocolCheck.ok) {
+    const f = report.fileProtocolCheck;
+    const fSamples = (f.errors || []).map((e) => `[${e.type}] ${e.text || e.url || JSON.stringify(e)}`);
+    if (f.motionAlive === false) fSamples.push('file:/// motionAlive=false');
+    upsert('fileProtocolError', 'error', 'fileProtocol', `file:/// check failed (${(f.errors || []).length} error(s))`, fSamples);
+  }
+
+  const items = [...byRule.values()].sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority.localeCompare(b.priority);
+    return a.rule.localeCompare(b.rule);
+  });
+
+  return {
+    schemaVersion: '1.0',
+    generatedAt: report.timestamp,
+    target: report.target,
+    craftScore: report.craftScore,
+    craftGrade: report.craftGrade,
+    status: items.length === 0 ? 'clean' : 'needs_fix',
+    itemCount: items.length,
+    summary: {
+      p0Errors: items.filter((i) => i.priority === 'P0').length,
+      p1Warnings: items.filter((i) => i.priority === 'P1').length,
+      totalLintIssues: report.totalLintIssues,
+      totalRuntimeErrors: report.totalRuntimeErrors,
+    },
+    items,
+  };
+}
+
+function buildFixPlanMarkdown(plan) {
+  const lines = [
+    `# UI-Craft 机器可执行修复清单（Fix Plan）`,
+    '',
+    `- **目标页面**：\`${plan.target}\``,
+    `- **体检得分**：\`${plan.craftScore}/100 (${plan.craftGrade})\` · 状态：\`${plan.status}\``,
+    `- **待修项统计**：共 \`${plan.itemCount}\` 条（P0 阻断错误 \`${plan.summary.p0Errors}\` 条，P1 告警 \`${plan.summary.p1Warnings}\` 条）`,
+    `- **生成时间**：${plan.generatedAt}`,
+    '',
+  ];
+  if (plan.items.length === 0) {
+    lines.push('> ✓ 当前页面已达到 0 告警、0 运行报错，无需修复。');
+    lines.push('');
+    return lines.join('\n');
+  }
+  lines.push('---', '');
+  plan.items.forEach((item, idx) => {
+    lines.push(`## ${idx + 1}. [${item.priority} · ${item.severity.toUpperCase()}] \`${item.rule}\` — ${item.title}`);
+    lines.push(`- **受影响视口**：${item.affectedViewports.join(', ')}`);
+    lines.push(`- **实测问题**：${item.observed.join(' | ')}`);
+    if (item.samples.length) {
+      lines.push(`- **样本元素 / 观测值**：`);
+      for (const s of item.samples) lines.push(`  - \`${s}\``);
+    }
+    lines.push(`- **精准 CSS / HTML 修复动作**：`);
+    for (const act of item.fixActions) lines.push(`  1. ${act}`);
+    lines.push(`- **验收阈值**：\`${item.acceptanceThreshold}\``);
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+function buildFixPromptText(report, plan) {
+  const targetStr = String(report.target || '');
+  const baselineHint = report.diff?.baselinePath || '.ui-craft/lint/report.json';
+  const lines = [
+    `请作为资深前端工程与界面高定专家，严格按照以下 ui-craft v4.6.0 实机体检修复清单逐项修改目标页面。`,
+    `硬性约束：只修复列出的视觉、排版、无障碍与运行时缺陷，绝不破坏既有业务逻辑、API、表单状态与路由，严禁通过 --ignore 豁免或降低体检阈值敷衍过关。`,
+    '',
+    `## 体检概览`,
+    `- 目标页面：${targetStr}`,
+    `- 当前得分：${report.craftScore}/100 (${report.craftGrade})`,
+    `- 问题统计：${report.totalLintIssues} 项体检告警 · ${report.totalRuntimeErrors} 个运行报错（P0 阻断 ${plan.summary.p0Errors} 条 / P1 告警 ${plan.summary.p1Warnings} 条）`,
+    '',
+  ];
+
+  if (plan.items.length === 0) {
+    lines.push('## 当前状态');
+    lines.push('当前页面已达成 100/100 (S)、0 项体检告警、0 运行报错，无需修复。如需进一步视觉打磨，请先留存当前 report.json 作为 --diff 基线再迭代。');
+    lines.push('');
+  } else {
+    lines.push('## 逐项精准修复指令');
+    lines.push('');
+    plan.items.forEach((item, idx) => {
+      lines.push(`### ${idx + 1}. [${item.priority} · ${item.severity.toUpperCase()}] ${item.rule} — ${item.title}`);
+      lines.push(`- 受影响视口：${item.affectedViewports.join(', ')}`);
+      lines.push(`- 实测现象：${item.observed.join(' | ')}`);
+      if (item.samples.length) {
+        lines.push(`- 实测元素 / 样本：`);
+        for (const s of item.samples) lines.push(`  - ${s}`);
+      }
+      lines.push(`- 修复动作：`);
+      item.fixActions.forEach((act, aIdx) => {
+        lines.push(`  ${aIdx + 1}. ${act}`);
+      });
+      lines.push(`- 验收阈值：${item.acceptanceThreshold}`);
+      lines.push('');
+    });
+  }
+
+  lines.push('## 修复完成后必跑实机复检命令');
+  lines.push(`node ui-lint.mjs "${targetStr}" --out .ui-craft/lint-after --diff "${baselineHint}" --fix-plan --min-score 100 --fail-on-error`);
+  lines.push('验收要求：复检必须输出 100/100 (S)、0 项告警、0 运行报错，并在生成的 audit-report.html 中核对改造前后拖拽对比图。');
+  return lines.join('\n');
+}
 
 function computeCraftScore(rep) {
   let penalty = 0;
@@ -286,7 +647,7 @@ function escHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
-function buildAuditHtml(report, shotBase64Map) {
+function buildAuditHtml(report, shotBase64Map, baselineShotBase64Map = {}, opts = {}) {
   const gradeColor = {
     S: '#15803d',
     A: '#1d4ed8',
@@ -294,6 +655,11 @@ function buildAuditHtml(report, shotBase64Map) {
     C: '#c2410c',
     D: '#b91c1c',
   }[report.craftGrade] || '#111827';
+
+  const fixPlan = opts.fixPlan || buildFixPlan(report);
+  const showFixPrompt = Boolean(opts.forceFixPlan) || report.craftScore < 100 || fixPlan.itemCount > 0;
+  const fixPromptText = showFixPrompt ? buildFixPromptText(report, fixPlan) : '';
+  const baseVpIssues = opts.baselineViewportIssues || {};
 
   const diffBanner = report.diff ? (() => {
     const d = report.diff;
@@ -318,9 +684,56 @@ function buildAuditHtml(report, shotBase64Map) {
     `;
   })() : '';
 
+  const fixPromptBanner = showFixPrompt ? `
+      <section class="fix-panel ${fixPlan.itemCount === 0 ? 'is-clean' : ''}" aria-label="一键复制完整 AI 修复 Prompt">
+        <div class="fix-panel-head">
+          <div>
+            <div class="k">AI 精准修复工作流 · 可直接粘贴进 Cursor / Claude Code / Antigravity</div>
+            <div class="fix-panel-title">${fixPlan.itemCount > 0
+              ? `检测到 ${fixPlan.itemCount} 类待修复项（P0 阻断 ${fixPlan.summary.p0Errors} 条 · P1 告警 ${fixPlan.summary.p1Warnings} 条）`
+              : '当前页面已达成 100/S 零告警（--fix-plan 复核指令就绪）'}</div>
+            ${fixPlan.itemCount > 0 ? `<div class="fix-rule-tags">${fixPlan.items.map((it) => `<code>${escHtml(it.priority)}:${escHtml(it.rule)}</code>`).join('')}</div>` : ''}
+          </div>
+          <div class="fix-actions">
+            <button type="button" class="btn-fix-toggle" id="btn-toggle-fix-prompt" aria-expanded="${fixPlan.itemCount > 0 ? 'false' : 'false'}" aria-controls="fix-prompt-body">展开 Prompt 明细</button>
+            <button type="button" class="btn-fix-copy" id="btn-copy-fix-prompt">一键复制完整 AI 修复 Prompt</button>
+          </div>
+        </div>
+        <div class="fix-copy-status" id="copy-fix-status" role="status" aria-live="polite"></div>
+        <div class="fix-prompt-body" id="fix-prompt-body" hidden>
+          <pre class="fix-prompt-pre" id="fix-prompt-pre">${escHtml(fixPromptText)}</pre>
+        </div>
+      </section>
+  ` : '';
+
   const vpSections = Object.entries(report.viewports || {}).map(([size, info]) => {
     const b64 = shotBase64Map[size] || '';
+    const baseB64 = baselineShotBase64Map[size] || '';
     const thumbB64 = size === 'desktop' ? (shotBase64Map.thumb480 || '') : '';
+    const hasCompare = Boolean(report.diff && b64 && baseB64);
+    const baseScoreText = report.diff && report.diff.baselineScore !== undefined ? `${report.diff.baselineScore} 分` : '基线';
+    const baseVpIssCount = typeof baseVpIssues[size] === 'number' ? ` · ${baseVpIssues[size]} 告警` : '';
+
+    const shotBlock = hasCompare
+      ? `<div class="shot-card compare-card">
+           <div class="compare-head">
+             <span class="k">Before / After 实机拖拽对比（拖动滑块或按 ← / → 键逐像素核查）</span>
+             <span class="compare-pct" data-pos-readout>50%</span>
+           </div>
+           <div class="compare-stage ${size === 'mobile' ? 'is-mobile' : ''}" style="aspect-ratio:${info.width} / ${info.height}" data-pos="50" tabindex="0" role="slider" aria-label="${escHtml(size)} 改造前后实机对比滑块" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">
+             <img class="compare-img" src="data:image/png;base64,${b64}" alt="${escHtml(size)} 改造后实机截图">
+             <div class="compare-before-wrap">
+               <img class="compare-img" src="data:image/png;base64,${baseB64}" alt="${escHtml(size)} 改造前基线截图">
+             </div>
+             <span class="stage-label left">改造前（基线 ${escHtml(baseScoreText)}${escHtml(baseVpIssCount)}）</span>
+             <span class="stage-label right">改造后（当前 ${report.craftScore} 分 · ${info.issues.length} 告警）</span>
+             <div class="split-line"><div class="split-knob" aria-hidden="true">↔</div></div>
+           </div>
+         </div>`
+      : `<div class="shot-card">
+           ${b64 ? `<img src="data:image/png;base64,${b64}" alt="${escHtml(size)} 实机截图">` : '<div class="empty">无截图</div>'}
+         </div>`;
+
     const issueHtml = (info.issues || []).length
       ? `<ul class="issue-list">${info.issues.map((iss) => `
           <li class="issue-item">
@@ -345,9 +758,7 @@ function buildAuditHtml(report, shotBase64Map) {
           <span class="vp-stat">${info.issues.length} 项告警 · ${(info.runtimeErrors || []).length} 运行报错</span>
         </div>
         <div class="vp-grid ${thumbB64 ? 'has-thumb' : ''}">
-          <div class="shot-card">
-            ${b64 ? `<img src="data:image/png;base64,${b64}" alt="${escHtml(size)} 实机截图">` : '<div class="empty">无截图</div>'}
-          </div>
+          ${shotBlock}
           ${thumbB64 ? `
           <div class="thumb-card">
             <div class="k">3 秒一眼缩略图（480×300 · 测排版与焦点层级）</div>
@@ -365,9 +776,9 @@ function buildAuditHtml(report, shotBase64Map) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ui-craft v4.5 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
+<title>ui-craft v4.6.0 实机体检报告 · ${report.craftScore} 分 (${escHtml(report.craftGrade)})</title>
 <style>
-  :root{--bg:#f6f7f9;--surface:#ffffff;--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--accent:#1d4ed8;--font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+  :root{--bg:#f6f7f9;--surface:#ffffff;--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--accent:#1d4ed8;--accent-hover:#1e40af;--ok:#15803d;--font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.65}
   .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 64px}
@@ -384,6 +795,23 @@ function buildAuditHtml(report, shotBase64Map) {
   .v{font-family:var(--mono);font-size:16px;font-variant-numeric:tabular-nums}
   .delta{color:var(--accent);font-size:13px}
   .resolved-list{font-family:var(--mono);font-size:12px;color:#15803d;word-break:break-word}
+  .fix-panel{margin-top:20px;background:var(--surface);padding:18px 20px;border-left:3px solid #d97706}
+  .fix-panel.is-clean{border-left-color:var(--ok)}
+  .fix-panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+  .fix-panel-title{font-size:15px;font-weight:600;color:var(--ink)}
+  .fix-rule-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .fix-rule-tags code{font-family:var(--mono);font-size:11px;background:var(--bg);padding:2px 7px;color:var(--ink);border-radius:3px}
+  .fix-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .btn-fix-copy,.btn-fix-toggle{appearance:none;font-family:inherit;font-size:13px;font-weight:500;min-height:36px;padding:7px 14px;border-radius:4px;cursor:pointer}
+  .btn-fix-copy{border:0;background:var(--accent);color:#ffffff}
+  .btn-fix-copy:hover{background:var(--accent-hover)}
+  .btn-fix-copy.copied{background:var(--ok)}
+  .btn-fix-toggle{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+  .btn-fix-toggle:hover{background:var(--bg)}
+  .btn-fix-copy:focus-visible,.btn-fix-toggle:focus-visible,.compare-stage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .fix-copy-status{font-family:var(--mono);font-size:12px;color:var(--ok);margin-top:6px;min-height:18px}
+  .fix-prompt-body{margin-top:10px}
+  .fix-prompt-pre{margin:0;max-height:360px;overflow:auto;background:#111827;color:#e5e7eb;padding:14px 16px;border-radius:4px;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
   .vp-section{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
   .vp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
   .vp-head h2{margin:0;font-size:18px;font-weight:500}
@@ -392,6 +820,17 @@ function buildAuditHtml(report, shotBase64Map) {
   .vp-grid.has-thumb{grid-template-columns:minmax(0,1.6fr) minmax(0,0.9fr);align-items:start}
   .shot-card,.thumb-card{background:var(--surface);padding:12px}
   .shot-card img,.thumb-card img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+  .compare-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .compare-pct{font-family:var(--mono);font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .compare-stage{position:relative;width:100%;background:#111827;border-radius:6px;overflow:hidden;user-select:none;touch-action:none;cursor:ew-resize;border:1px solid var(--line)}
+  .compare-stage.is-mobile{max-width:410px;margin:0 auto}
+  .compare-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block;pointer-events:none;border:0 !important}
+  .compare-before-wrap{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0)}
+  .split-line{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:2px;background:#ffffff;box-shadow:0 0 0 1px rgba(17,24,39,0.45);transform:translateX(-1px);pointer-events:none}
+  .split-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#111827;color:#ffffff;border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px}
+  .stage-label{position:absolute;top:12px;padding:4px 10px;border-radius:4px;background:rgba(17,24,39,0.86);color:#ffffff;font-size:12px;pointer-events:none;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage-label.left{left:12px}
+  .stage-label.right{right:12px}
   .clean-pass{background:var(--surface);padding:12px 16px;color:#15803d;font-weight:500;border-left:3px solid #15803d}
   .err-box{background:#fef2f2;color:#991b1b;padding:12px 16px;margin-bottom:12px;border-left:3px solid #b91c1c;font-size:13px}
   .issue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
@@ -412,7 +851,7 @@ function buildAuditHtml(report, shotBase64Map) {
   <main class="wrap">
     <header class="top-bar">
       <div>
-        <p class="kicker">UI-CRAFT v4.5 · REAL BROWSER 20-RULE HARMONIZATION & CRAFT AUDIT</p>
+        <p class="kicker">UI-CRAFT v4.6.0 · REAL BROWSER 20-RULE HARMONIZATION & CRAFT AUDIT</p>
         <h1>前端反 AI 味实机体检报告</h1>
         <div class="meta">目标：${escHtml(report.target)} · 时间：${escHtml(report.timestamp)}${(report.ignoredRules || []).length ? ` · 已豁免规则：${escHtml(report.ignoredRules.join(', '))}` : ''}${(report.clicks || []).length ? ` · 交互前置点击：${escHtml(report.clicks.join(' -> '))}` : ''}</div>
       </div>
@@ -425,8 +864,109 @@ function buildAuditHtml(report, shotBase64Map) {
       </div>
     </header>
     ${diffBanner}
+    ${fixPromptBanner}
     ${vpSections}
   </main>
+  <script>
+    (() => {
+      document.querySelectorAll('.compare-stage').forEach((stage) => {
+        let dragging = false;
+        const readout = stage.closest('.compare-card')?.querySelector('[data-pos-readout]');
+        const setPos = (pct) => {
+          const clamped = Math.max(5, Math.min(95, pct));
+          const rounded = Math.round(clamped);
+          stage.style.setProperty('--pos', clamped + '%');
+          stage.dataset.pos = String(rounded);
+          stage.setAttribute('aria-valuenow', String(rounded));
+          if (readout) readout.textContent = rounded + '%';
+        };
+        const fromClientX = (cx) => {
+          const r = stage.getBoundingClientRect();
+          if (r.width > 0) setPos(((cx - r.left) / r.width) * 100);
+        };
+        stage.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          try { stage.setPointerCapture(e.pointerId); } catch {}
+          fromClientX(e.clientX);
+        });
+        stage.addEventListener('pointermove', (e) => { if (dragging) fromClientX(e.clientX); });
+        stage.addEventListener('pointerup', () => { dragging = false; });
+        stage.addEventListener('pointercancel', () => { dragging = false; });
+        stage.addEventListener('keydown', (e) => {
+          const cur = Number(stage.dataset.pos || 50);
+          if (e.key === 'ArrowLeft') { e.preventDefault(); setPos(cur - 5); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); setPos(cur + 5); }
+          else if (e.key === 'Home') { e.preventDefault(); setPos(5); }
+          else if (e.key === 'End') { e.preventDefault(); setPos(95); }
+        });
+      });
+
+      const copyBtn = document.getElementById('btn-copy-fix-prompt');
+      const toggleBtn = document.getElementById('btn-toggle-fix-prompt');
+      const bodyEl = document.getElementById('fix-prompt-body');
+      const preEl = document.getElementById('fix-prompt-pre');
+      const statusEl = document.getElementById('copy-fix-status');
+
+      if (toggleBtn && bodyEl) {
+        toggleBtn.addEventListener('click', () => {
+          const willOpen = bodyEl.hasAttribute('hidden');
+          if (willOpen) {
+            bodyEl.removeAttribute('hidden');
+            toggleBtn.textContent = '收起 Prompt 明细';
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            bodyEl.setAttribute('hidden', '');
+            toggleBtn.textContent = '展开 Prompt 明细';
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      async function copyWithFallback(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch {}
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          ta.style.top = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+
+      if (copyBtn && preEl) {
+        let resetTimer = null;
+        copyBtn.addEventListener('click', async () => {
+          const ok = await copyWithFallback(preEl.textContent || '');
+          if (ok) {
+            copyBtn.textContent = '✓ 已复制完整修复 Prompt';
+            copyBtn.classList.add('copied');
+            if (statusEl) statusEl.textContent = '已复制到剪贴板，可直接粘贴给 Cursor / Claude Code / Antigravity 执行修复。';
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+              copyBtn.textContent = '一键复制完整 AI 修复 Prompt';
+              copyBtn.classList.remove('copied');
+            }, 2400);
+          } else {
+            if (bodyEl) bodyEl.removeAttribute('hidden');
+            if (statusEl) statusEl.textContent = '当前浏览器限制自动复制，已展开下方文本供手动全选复制。';
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>`;
 }
@@ -1579,8 +2119,30 @@ async function run() {
     report.craftScore = scored.score;
     report.craftGrade = scored.grade;
 
+    const baselineShotBase64Map = {};
+    const baselineViewportIssues = {};
     if (args.diff) {
-      const baseline = JSON.parse(await fs.readFile(args.diff, 'utf8'));
+      const baseline = JSON.parse((await fs.readFile(args.diff, 'utf8')).replace(/^\uFEFF/, ''));
+      const baseDir = path.dirname(args.diff);
+      for (const sz of args.sizes) {
+        const baseVp = baseline.viewports?.[sz];
+        if (baseVp) {
+          baselineViewportIssues[sz] = (baseVp.issues || []).length;
+        }
+        const candPaths = [
+          path.join(baseDir, `${sz}.png`),
+          ...(baseVp?.screenshot ? [path.resolve(baseVp.screenshot)] : []),
+        ];
+        for (const cp of candPaths) {
+          try {
+            const buf = await fs.readFile(cp);
+            if (buf.length > 0) {
+              baselineShotBase64Map[sz] = buf.toString('base64');
+              break;
+            }
+          } catch {}
+        }
+      }
       const baseScored = typeof baseline.craftScore === 'number'
         ? { score: baseline.craftScore, grade: baseline.craftGrade || computeCraftScore(baseline).grade }
         : computeCraftScore(baseline);
@@ -1613,10 +2175,27 @@ async function run() {
       };
     }
 
+    const fixPlan = buildFixPlan(report);
     const reportPath = path.join(args.out, 'report.json');
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf8');
     const htmlReportPath = path.join(args.out, 'audit-report.html');
-    await fs.writeFile(htmlReportPath, buildAuditHtml(report, shotBase64Map), 'utf8');
+    await fs.writeFile(
+      htmlReportPath,
+      buildAuditHtml(report, shotBase64Map, baselineShotBase64Map, {
+        fixPlan,
+        forceFixPlan: args.fixPlan,
+        baselineViewportIssues,
+      }),
+      'utf8',
+    );
+    let fixPlanJsonPath = null;
+    let fixPlanMdPath = null;
+    if (args.fixPlan) {
+      fixPlanJsonPath = path.join(args.out, 'fix-plan.json');
+      fixPlanMdPath = path.join(args.out, 'fix-plan.md');
+      await fs.writeFile(fixPlanJsonPath, JSON.stringify(fixPlan, null, 2) + '\n', 'utf8');
+      await fs.writeFile(fixPlanMdPath, buildFixPlanMarkdown(fixPlan), 'utf8');
+    }
 
     console.log(`ui-lint completed: Score ${report.craftScore}/100 (${report.craftGrade}) | ${report.totalLintIssues} lint issue(s), ${report.totalRuntimeErrors} runtime error(s).`);
     if (report.ignoredRules.length) {
@@ -1642,6 +2221,10 @@ async function run() {
     }
     console.log(`Report JSON: ${reportPath}`);
     console.log(`Report HTML: ${htmlReportPath}`);
+    if (fixPlanJsonPath && fixPlanMdPath) {
+      console.log(`Fix Plan JSON: ${fixPlanJsonPath}`);
+      console.log(`Fix Plan MD:   ${fixPlanMdPath}`);
+    }
     if (report.motionCheck) {
       const m = report.motionCheck;
       console.log(`Motion check (${m.gapMs}ms): alive=${m.alive} (t1=${m.hashT1} vs t2=${m.hashT2})`);

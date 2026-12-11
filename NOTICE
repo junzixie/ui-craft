@@ -24,9 +24,7 @@ and modern web craft practices, which we gratefully acknowledge here:
 ui-craft is an independent open-source project and is not affiliated with or endorsed by
 any of the above projects, nor does it contain any proprietary prompts or closed-source code.
 
-Open-Media Photography Notice (Gallery Showcase Works Only):
-While all source code, scripts, and manuals in this repository are licensed under MIT,
-four curated open-access photographs displayed in two gallery showcase demos
-(`works/lumina-arch/assets/` and `works/shiwu-tea/assets/`) remain governed by their
-respective Creative Commons ShareAlike licenses (`CC BY-SA 2.0 / 3.0 / 4.0`) with full
-author credits and source URLs documented in each folder's `SOURCES.md` and page footer.
+Original Visual Assets Notice (Gallery Showcase Works):
+All showcase editorial visuals in `works/lumina-arch/assets/` and `works/shiwu-tea/assets/`
+are original proprietary assets created for Agares Studio (zero third-party CC BY-SA or
+CC BY-ND media dependencies). See each folder's `SOURCES.md` for asset provenance.

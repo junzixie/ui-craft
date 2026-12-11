@@ -1,4 +1,4 @@
-# ui-craft (`v4.5.0`)
+# ui-craft (`v4.6.0`)
 
 **简体中文** | [English](./README.en.md)
 
@@ -6,18 +6,29 @@
 
 兼容 **Antigravity、Claude Code、Cursor、Codex、Windsurf、Cline、OpenCode** 及任何支持 `SKILL.md` 规范的 AI 编程助手。
 
-> **在线展厅与兄弟开源项目**：
-> - **实机作品画廊 & 可视化口令生成器**：https://junzixie.github.io/ui-craft/
-> - **8 套视觉世界观 × 实时 Design Token 实验室（导出 CSS / Tailwind v4 / DESIGN.md）**：https://junzixie.github.io/ui-craft/tokens.html
+> **在线展厅、免费直下与商业高定版（Pro + 附赠强视觉）**：
+> - **开源免费版在线画廊 & 口令生成器**：https://junzixie.github.io/ui-craft/
+> - **免费版离线下包（GitHub Release ZIP）**：https://github.com/junzixie/ui-craft/releases/latest
+> - **8 套视觉世界观 × 实时 Design Token 实验室（CSS / Tailwind v4 / DESIGN.md）**：https://junzixie.github.io/ui-craft/tokens.html
 > - **无 Skill vs ui-craft 实证对比榜**：https://junzixie.github.io/ui-craft/benchmark.html
-> - **MotionCraft 44 款物理交互动效台（0 告警版）**：https://junzixie.github.io/ui-craft/motioncraft/
-> - **兄弟项目 · Agares Motion Studio（短视频动效工作台）**：https://github.com/junzixie/agares-motion-skill
+> - **MotionCraft 44 款物理交互动效台**：https://junzixie.github.io/ui-craft/motioncraft/
+> - **商业高定版 `ui-craft-pro` + 附赠强视觉旗舰 `ui-craft-motion`（39 套实样画廊 & 卡密激活）**：https://agares.online/ui-craft/
+> - **兄弟开源项目 · Agares Motion Studio（短视频动效工作台）**：https://github.com/junzixie/agares-motion-skill
+
+### 免费开源版 vs 商业高定 Pro（买 Pro 免费附赠强视觉 `ui-craft-motion`）
+
+免费版 **`ui-craft`（MIT 开源）** 已经把「0→1 做新页面 + 项目雷达 + 39 套设计基因选型 + 20 项真浏览器体检」完整公开，可直接 `npx skills add junzixie/ui-craft` 或去 [Releases](https://github.com/junzixie/ui-craft/releases/latest) 直接下载。  
+如果你需要**存量商业项目 L1/L2/L3 翻新、整站 `DESIGN.md` 冲突治理、3 轮冲 9 分视觉/UX 双轨盲审、19 套反套娃卡片源码**，以及**纯代码 Three.js 3D / WebGL2 强视觉滚动大片（`ui-craft-motion`）**，付费版与强视觉包均采用独立服务端卡密签发保护（未开源）：
+
+- 预览 39 件原创实样与分档对比：**https://agares.online/ui-craft/**
+- 购卡后永久激活与 ZIP / CLI 下载中心：**https://agares.online/ui-craft/activate.html**
+- ⚠️ 已安装 `ui-craft-pro` 时无需同时安装免费版，避免两套同职责 Skill 抢占触发。
 
 ---
 
-## 一、`v4.5` 核心升级：为什么别人装上就能整出好网页？
+## 一、`v4.6.0` 核心升级：为什么别人装上就能整出好网页？
 
-0. **项目雷达自动感知 + 39 套高定基因选型（`v4.5` 新增）**：
+0. **项目雷达自动感知 + 39 套高定基因选型（`v4.5+` 新增）**：
    动手前 0.5 秒用 `project-radar.mjs` 自动识别 0→1 新建或存量 React/Next/Vue/Tailwind/AntD/shadcn 设计债，并用 `match-recipe.mjs` 从 39 套行业骨架配方里自动挑出 3 套真差异 A / B / C 方向卡。
 
 1. **小白零门槛起手（3 问 + 3 维旋钮 + 8 大行业预设）**：
@@ -86,22 +97,26 @@ node scripts/eval-regression.mjs
 
 ```text
 ui-craft/
-├── SKILL.md                              # Agent Skill 总控入口、3 问起手、3 维旋钮与渐进式路由（v4.0.0）
-├── references/                           # 按需加载的 10 份设计/工程手册
-│   ├── visual-assets-and-stage.md        # [v4.0 新增] 视觉主角 4 选 1、活产品微缩舞台、6 段融底生图与轻量材质
-│   ├── site-and-iteration.md             # [v4.0 新增] 整站页面地图、DESIGN.md 沉淀、大白话改稿与 5 微调控
+├── SKILL.md                              # Agent Skill 总控入口、项目雷达、39 套基因选型与渐进式路由（v4.6.0）
+├── references/                           # 按需加载的 12 份设计/工程手册与 39 套基因库
+│   ├── visual-assets-and-stage.md        # 视觉主角 4 选 1、活产品微缩舞台、6 段融底生图与轻量材质
+│   ├── site-and-iteration.md             # 整站页面地图、DESIGN.md 沉淀、大白话改稿与 5 微调控
 │   ├── direction-and-explore.md          # 3 维旋钮、5 维调性、8 大行业配方、拆标杆与 3 方向防换皮
 │   ├── art-landing-anchors.md            # 8 套物理世界观、落地页精确分镜 Blueprint 与 GSAP/Lenis 滚动叙事
 │   ├── renovation-sop.md                 # 存量老项目 L1/L2/L3 源头翻新 SOP
+│   ├── framework-recipes.md              # 真实生产框架改造实战（React/Next/Vue/Tailwind/组件库洗皮）
 │   ├── aesthetic-constitution.md         # 审美宪法（色板/中英排版/真实数据/模糊词翻译）
 │   ├── usability-and-cards.md            # 四态矩阵、表单浮层、工作台布局与 12 种反套娃卡片
 │   ├── motion-recipes.md                 # 原生 CSS 动效原则与 6 条工程避坑配方
-│   ├── interaction-motion-pack.md        # 20 款高频动效 + 活功能卡微剧本零依赖代码范式
+│   ├── interaction-motion-pack.md        # 20 款高频动效 + 触觉物理微交互零依赖代码范式
+│   ├── recipe-catalog.json               # 39 套高定设计基因库
 │   └── blind-reviewer.md                 # 仅限隔离评审子 Agent 读取的视觉盲审 + 轻量 UX 走查手册
 ├── scripts/
-│   ├── ui-lint.mjs                       # 零依赖 18 项真实浏览器体检 + 白名单 + --click + CI 门禁 + HTML 报告
-│   ├── sample-reference.mjs              # [v4.0 新增] 零依赖参考站 URL / 本地图片真实色板、字体与字阶采样器
-│   ├── eval-regression.mjs               # 双向精度/召回回归校准套件（覆盖 18 项规则）
+│   ├── project-radar.mjs                 # 零依赖项目雷达与设计债扫描器
+│   ├── match-recipe.mjs                  # 39 套高定设计基因自动选型器（生成 A/B/C 真差异方向卡）
+│   ├── ui-lint.mjs                       # 零依赖 20 项真实浏览器体检 + --fix-plan + 白名单 + --click + CI 门禁 + HTML 报告
+│   ├── sample-reference.mjs              # 零依赖参考站 URL / 本地图片真实色板、字体与字阶采样器
+│   ├── eval-regression.mjs               # 双向精度/召回回归校准套件（12 用例覆盖 20 项规则）
 │   ├── setup.mjs                         # 跨 IDE 一键安装器与环境自检脚本
 │   └── build-compare.mjs                 # 3 方向离线同屏对比页生成器
 ├── LICENSE                               # MIT License
@@ -116,13 +131,16 @@ ui-craft/
 
 | 能力维度 | 开源版 `ui-craft`（MIT） | 旗舰版 `ui-craft-pro`（类 Oil UI） | 独立兄弟 `ui-craft-motion`（炫酷网页） |
 | :--- | :---: | :---: | :---: |
-| **核心定位** | 单页去 AI 味 + 18 项实机体检 | 极度克制高定界面、工作台与商业整站 | 纯开源代码炫酷大片与实时 3D/着色器 |
-| 小白 3 问、3 维旋钮、8 大行业预设、3 方向对比页 | ✓ | ✓（12 套桌面/移动世界观） | 4 选 1 炫酷视觉引擎起手式 |
-| 18 项真实浏览器体检（`ui-lint.mjs`）+ 参考站采样 | ✓ | ✓ + 7 项自主风险探针 | ✓（防 AI 紫蓝俗气光球与 WebGL 黑屏） |
+| **核心定位** | 单页去 AI 味 + 20 项实机体检 | 极度克制高定界面、工作台与商业整站 | 纯开源代码炫酷大片与实时 3D/着色器 |
+| 小白 3 问、3 维旋钮、8 大行业预设、3 方向对比页 | ✓ | ✓（12 套桌面/移动世界观） | 9 大物理级视觉引擎起手式 |
+| 20 项真实浏览器体检（`ui-lint.mjs`）+ 参考站采样 | ✓ | ✓ + 自主风险探针与 `--fix-plan` | ✓（防 AI 紫蓝俗气光球与 WebGL 黑屏） |
 | 免费 CC0 公共素材策展（`curate-media.mjs` + `prep-layer.mjs`） | — | **✓ Pro 独享** | 零图片依赖，纯代码生成光影 |
 | 19 套反套娃卡片与空间容器 + 存量三路翻新 + 整站 `DESIGN.md` | 基础 | **✓ Pro 完整独享** | 可与底座自由组合联用 |
 | 4 套 WebGL2/GLSL 实时着色器 + Three.js 3D 雕塑 + 滚动一镜到底 | — | 委派 `ui-craft-motion` | **✓ 专精独享** |
 | 独立评审闭环 | 1 轮视觉盲审 | **✓ 3 轮冲 9 分视觉/UX 双轨盲审** | **✓ 炫酷页专项体检 + 独立盲审** |
+| **获取方式** | **MIT 公开开源（本仓库 / Release 免费直下）** | **一次买断 · 永久更新（卡密服务端签发）** | **买 Pro 免费附赠（随 Pro 授权解锁）** |
+
+> **如何升级 Pro 与强视觉包**：前往 **[Agares UI-Craft 39 件画廊与购买入口](https://agares.online/ui-craft/)** 查看三档完整效果，或在 **[卡密激活与下载中心](https://agares.online/ui-craft/activate.html)** 兑换激活码后通过网页 ZIP 或 CLI 一键装齐（所有付费包源码均由服务端鉴权签发，绝不暴露于公开仓库）。
 
 ---
 

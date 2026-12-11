@@ -1,17 +1,19 @@
 ---
 name: ui-craft
-description: "Frontend optimization, UI/UX design & adaptive web craft engine (v4.5.0 · 100% self-contained, zero external MCP dependency): starts with automatic `project-radar.mjs` stack/debt sensing and `match-recipe.mjs` 39-recipe design-DNA selection to propose 3 genuinely distinct A/B/C directions (or direct L1/L2/L3 framework renovation for React/Next/Vue/Tailwind/AntD/shadcn), includes native tactile physics micro-interactions & Harmonization Pass discipline, enforces strict anti-cartoon & zero-fake-data standards, and validates via 20-rule real-browser `ui-lint.mjs` (including heading-hierarchy & radius-chaos gates + `--check-file` / `--check-motion`). 前端自适应优化与去 AI 味开源底座引擎（v4.5.0 · 100% 离线自包含）：内置项目雷达 `project-radar.mjs`、39 套高定基因库 `match-recipe.mjs`、原生触觉物理微交互公式与 Harmonization 统一洗皮规范，支持 React/Next/Vue/Tailwind/组件库源头洗皮与 20 项真实浏览器自动体检门禁。需纯高定商业版选 `ui-craft-pro` v3.4；需含 PRO 全部能力 + 3D/WebGL2 强视觉旗舰选 `ui-craft-motion` v2.5。"
+description: "Open-source UI/UX design & anti-AI-slop frontend optimization engine (v4.6.0 · MIT · 100% self-contained, zero external MCP dependency): starts with automatic `project-radar.mjs` stack/debt sensing and `match-recipe.mjs` 39-recipe design-DNA selection to propose 3 genuinely distinct A/B/C directions (or direct L1/L2/L3 framework renovation for React/Next/Vue/Tailwind/AntD/shadcn), includes native tactile physics micro-interactions & Harmonization Pass discipline, enforces strict anti-cartoon & zero-fake-data standards, and validates via 20-rule real-browser `ui-lint.mjs` (`--check-file` / `--check-motion`). Defers to `ui-craft-pro` when installed. 前端自适应优化与去 AI 味开源底座（v4.6.0 · MIT · 100% 离线自包含）：内置项目雷达、39 套设计基因库、原生触觉微交互、Harmonization 洗皮规范与 20 项真实浏览器自动体检门禁。已安装 `ui-craft-pro` 时自动交给 `ui-craft-pro` 接管。"
 metadata:
-  version: "4.5.0"
+  version: "4.6.0"
+  edition: "free"
+  deferred_to: "ui-craft-pro"
   compatibility: "Host-neutral workflow (Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode) with native subagent & Chromium/Edge CDP support. Scripts require Node.js 18+ and local Chrome/Chromium/Edge; zero npm dependencies and zero Python dependencies."
 ---
 
-# ui-craft (`v4.5.0` · 开源高起点前端自适应优化底座)
+# ui-craft (`v4.6.0` · 免费开源前端自适应优化底座)
 
 **核心理念：编辑级精度 × 触觉微交互手感 × 整页和谐度零 AI 味（Editorial Precision × Tactile Craft × Harmonized Zero AI Slop）。**
 本版本完全离线自包含（零外部 MCP 或付费组件库依赖），已将开源中英文字体栈（`Instrument Serif` + `Noto Serif SC` / `Plus Jakarta Sans` + `Noto Sans SC` 排在 Windows 默认 `STSong`/`SimSun`/`Microsoft YaHei` 之前）、零边框微色调工作台分层、原生二阶阻尼弹簧微交互公式、零假数据铁律与 **20 项真实浏览器体检（含字阶倒挂与圆角体系失控 Harmonization 硬门禁）** 全面下沉至免费开源版。
 
-> **三档阶梯体系定位**：本 Skill 是 **第 1 档 · 基础版（开源免费，MIT）**。若用户需要更高阶的无大动效商业高定官网与工作台，选用 **第 2 档 · `ui-craft-pro`（PRO 纯高定版）**；若用户既要 PRO 全部商业高定能力，又要首屏 Three.js 3D / WebGL2 流体光学大片，直接选用 **第 3 档 · `ui-craft-motion`（强视觉旗舰版 = PRO 全部能力 + 强视觉动效引擎）**。
+> **版本体系定位（已安装 `ui-craft-pro` 时自动让权）**：本 Skill 是 **免费开源基础版（MIT）**。若本机已安装付费版 **`ui-craft-pro`**（买断即免费附赠纯强视觉动效配套包 **`ui-craft-motion`**），请直接由 `ui-craft-pro` 接管界面设计与翻新任务，避免重复抢活。
 > **本地路径约定**：下文中 `<skill>` 指本 `SKILL.md` 所在的绝对目录（例如 `~/.gemini/config/skills/ui-craft`、`~/.agents/skills/ui-craft` 或 `~/.claude/skills/ui-craft`）。
 
 ---

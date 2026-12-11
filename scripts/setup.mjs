@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ui-craft v4.5 — Zero-Dependency Cross-IDE Skill Installer & Environment Checker
+ * ui-craft v4.6.0 — Zero-Dependency Cross-IDE Skill Installer & Environment Checker
  * Supports Antigravity, Claude Code, Cursor, Codex, Windsurf, Cline, OpenCode.
  *
  * Usage:
@@ -29,7 +29,7 @@ function parseArgs(argv) {
     else if (a === '--target' && argv[i + 1]) args.target = argv[++i].toLowerCase();
     else if (a === '--dir' && argv[i + 1]) args.dir = argv[++i];
     else if (a === '--help' || a === '-h') {
-      console.log(`ui-craft v4.5 setup\n\nOptions:\n  --check                 Read-only check (Node.js 18+, Chrome/Edge, detected agent skill dirs)\n  --target <mode>         auto | all | antigravity | claude | agents\n  --dir <custom-path>     Install directly into <custom-path>/ui-craft\n`);
+      console.log(`ui-craft v4.6.0 setup\n\nOptions:\n  --check                 Read-only check (Node.js 18+, Chrome/Edge, detected agent skill dirs)\n  --target <mode>         auto | all | antigravity | claude | agents\n  --dir <custom-path>     Install directly into <custom-path>/ui-craft\n`);
       process.exit(0);
     }
   }
@@ -115,7 +115,7 @@ async function installTo(destSkillDir) {
     if (f === 'SKILL.md') {
       let text = await fs.readFile(src, 'utf8');
       text = text.replace(
-        /^> \*\*本地路径约定\*\*：.*$/m,
+        /^> (?:- )?\*\*本地路径约定[^*]*\*\*：.*$/m,
         '> **本地路径约定**：下文中 `<skill>` 指本 `SKILL.md` 所在的绝对目录（例如 `~/.agents/skills/ui-craft`、`~/.gemini/config/skills/ui-craft` 或 `~/.claude/skills/ui-craft`）。'
       );
       await fs.writeFile(path.join(destSkillDir, f), text, 'utf8');
@@ -139,7 +139,7 @@ async function main() {
   const browser = findLocalBrowser();
   const roots = getAgentRoots();
 
-  console.log('=== ui-craft v4.5 Environment & Skill Setup ===');
+  console.log('=== ui-craft v4.6.0 Environment & Skill Setup ===');
   console.log(`${nodeOk ? '✓' : '✗'} Node.js: v${process.versions.node} ${nodeOk ? '(OK >= 18)' : '(Requires Node.js 18+)'}`);
   console.log(`${browser ? '✓' : '✗'} Headless Browser (Chrome/Edge): ${browser || 'Not found (set CHROME_PATH or install Chrome/Edge)'}`);
   console.log(`${existsSync(path.join(SKILL_ROOT, 'SKILL.md')) ? '✓' : '✗'} Skill Source: ${SKILL_ROOT}`);
